@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DAFF2 Player</title>
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    body { min-height:100vh; display:flex; justify-content:center; align-items:center; padding:24px 14px; }
+    .deck { width:min(100%,760px); padding:clamp(16px,4vw,26px); background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius); box-shadow:var(--shadow-card); }
+    .header { display:flex; justify-content:space-between; align-items:center; gap:16px; border-bottom:1px solid var(--color-border); padding:0 2px 16px; margin-bottom:16px; }
+    .brand { font-size:24px; font-weight:800; letter-spacing:.04em; color:var(--color-primary); white-space:nowrap; }
+    .brand span { color:var(--color-muted); font-size:13px; font-weight:500; }
+    .status { color:var(--color-muted); font-size:11px; text-align:right; }
+    .dropzone { padding:16px; margin-bottom:14px; border:1px dashed var(--color-border); border-radius:12px; color:var(--color-muted); text-align:center; font-size:12px; cursor:pointer; }
+    .dropzone:hover, .dropzone.drag { border-color:var(--color-primary-dim); color:var(--color-text); }
+    .dropzone strong { color:var(--color-primary); }
+    .dropzone input { display:none; }
+    .error { color:#ff8c8c; font-size:12px; margin:8px 2px; }
+    .media-frame { position:relative; overflow:hidden; background:#000; border-radius:10px; }
+    video, audio { display:block; width:100%; max-height:60vh; background:#000; }
+    .media-frame video { max-height:60vh; }
+    .video-controls { position:absolute; inset:auto 0 0; display:flex; align-items:center; gap:8px; padding:30px 12px 10px; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.88)); opacity:0; pointer-events:none; transition:opacity 180ms ease; }
+    .media-frame:hover .video-controls, .media-frame:focus-within .video-controls { opacity:1; pointer-events:auto; }
+    .video-controls button { display:grid; place-items:center; min-width:34px; height:34px; padding:0 8px; border:0; border-radius:7px; background:transparent; color:inherit; cursor:pointer; font-size:16px; }
+    .video-controls button:hover, .video-controls button[aria-expanded="true"] { background:rgba(255,255,255,.18); }
+    .video-controls button:focus-visible { outline-color:#fff; }
+    .video-controls .time { min-width:82px; color:#eee; font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .video-controls .spacer { flex:1; }
+    .volume-control { display:flex; align-items:center; gap:4px; }
+    .volume-control input { width:76px; accent-color:#fff; }
+    .options-wrap { position:relative; }
+    .options-menu { position:absolute; right:0; bottom:42px; min-width:142px; padding:10px; border:1px solid #444; border-radius:9px; background:#171717; box-shadow:0 6px 20px #000a; color:#fff; }
+    .options-menu label { display:block; margin-bottom:5px; color:#bbb; font-size:11px; }
+    .options-menu select { width:100%; padding:6px; border:1px solid #555; border-radius:5px; background:#222; color:#fff; }
+    .video-controls[hidden], .options-menu[hidden] { display:none; }
+    audio { margin:30px 0; }
+    @media(max-width:520px) { .video-controls { gap:3px; padding:25px 6px 7px; } .video-controls button { min-width:30px; padding:0 5px; } .volume-control input { width:48px; } .video-controls .time { min-width:72px; font-size:10px; } }
+    .media-frame[hidden], audio[hidden] { display:none; }
+    .fullscreen-chapters { display:none; }
+    .media-frame:fullscreen { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,28vw); width:100vw; height:100vh; max-height:none; border-radius:0; }
+    .media-frame:fullscreen video { grid-column:1; grid-row:1; width:100%; height:100%; max-height:none; object-fit:contain; }
+    .media-frame:fullscreen .video-controls { right:min(28vw, 360px); }
+    .media-frame:fullscreen .fullscreen-chapters { display:flex; grid-column:2; grid-row:1; min-width:0; flex-direction:column; overflow:hidden; padding:16px 12px; border-left:1px solid #333; background:#111; color:#f5f5f5; }
+    .fullscreen-chapters-heading { flex:none; margin:0 0 10px; color:#a3a3a3; font-size:10px; letter-spacing:.12em; }
+    .fullscreen-chapter-list { min-height:0; overflow:auto; }
+    @media(max-width:600px) {
+      .media-frame:fullscreen { grid-template-columns:minmax(0,1fr) minmax(145px,38vw); }
+      .media-frame:fullscreen .video-controls { right:38vw; }
+      .fullscreen-chapters { padding:12px 7px; }
+      .fullscreen-chapters .chapter { gap:5px; padding:7px 2px; }
+      .fullscreen-chapters .chapter img { width:42px; height:30px; }
+      .fullscreen-chapters .chapter-number { display:none; }
+      .fullscreen-chapters .chapter-title { font-size:10px; }
+      .fullscreen-chapters .chapter-time { font-size:9px; }
+    }
+    .meta { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin:14px 0; }
+    .title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+    .artist { margin-top:3px; color:var(--color-muted); font-size:12px; }
+    .artwork { width:64px; height:64px; flex:none; object-fit:cover; border:1px solid var(--color-border); border-radius:8px; background:var(--color-bezel); }
+    .chapters-heading { margin:14px 0 7px; color:var(--color-muted); font-size:10px; letter-spacing:.12em; }
+    .chapters { max-height:230px; overflow:auto; border-top:1px solid var(--color-border); }
+    .chapter { display:flex; align-items:center; gap:10px; width:100%; padding:8px 5px; border:0; border-bottom:1px solid var(--color-border); border-radius:0; background:transparent; text-align:left; color:var(--color-text); }
+    .chapter:hover, .chapter.active { background:rgba(255,255,255,.045); }
+    .chapter.active .chapter-title { color:var(--color-primary); }
+    .chapter img { width:58px; height:38px; flex:none; object-fit:cover; border-radius:5px; background:var(--color-bezel); }
+    .chapter-number { width:22px; flex:none; color:var(--color-muted); font-size:11px; }
+    .chapter-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+    .chapter-time { flex:none; color:var(--color-muted); font-size:11px; }
+    @media(max-width:520px) { .header { align-items:flex-start; flex-direction:column; } .status { text-align:left; } }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <header class="header"><a class="brand" href="/daff2">DAFF2 <span>// player</span></a><div id="status" class="status">No file loaded</div></header>
+    <div id="dropzone" class="dropzone"><strong>Choose a .daff2 or .daff file</strong> or drag one here<input id="fileInput" type="file" accept=".daff2,.daff"></div>
+    <div id="error" class="error" role="alert" hidden></div>
+    <div id="videoFrame" class="media-frame" hidden>
+      <video id="video" playsinline preload="metadata"></video>
+      <div class="video-controls" id="videoControls" aria-label="Video controls">
+        <button id="playButton" type="button" aria-label="Play">▶</button>
+        <button id="rewindButton" type="button" aria-label="Rewind 10 seconds">↶10</button>
+        <button id="forwardButton" type="button" aria-label="Forward 10 seconds">10↷</button>
+        <span class="time" id="videoTime">0:00 / 0:00</span>
+        <span class="spacer"></span>
+        <div class="volume-control"><button id="muteButton" type="button" aria-label="Mute">🔊</button><input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></div>
+        <div class="options-wrap"><button id="optionsButton" type="button" aria-label="Playback options" aria-expanded="false">⚙</button><div class="options-menu" id="optionsMenu" hidden><label for="speedSelect">Playback speed</label><select id="speedSelect"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>Normal</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div></div>
+        <button id="pipButton" type="button" aria-label="Enter Picture-in-Picture">▣</button>
+        <button id="fullscreenButton" type="button" aria-label="Enter fullscreen">⛶</button>
+      </div>
+      <aside class="fullscreen-chapters" aria-label="Chapters">
+        <div class="fullscreen-chapters-heading">CHAPTERS</div>
+        <div id="fullscreenChapters" class="fullscreen-chapter-list"></div>
+      </aside>
+    </div>
+    <audio id="audio" controls preload="metadata" hidden></audio>
+    <div class="meta"><div style="min-width:0"><div id="title" class="title">—</div><div id="artist" class="artist">—</div></div><img id="artwork" class="artwork" alt="Current chapter artwork" hidden></div>
+    <div class="chapters-heading">CHAPTERS</div>
+    <div id="chapters" class="chapters"></div>
+  </main>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const fileInput = $('fileInput'), dropzone = $('dropzone'), video = $('video'), audio = $('audio');
+      let media = null, mediaKind = '', mediaUrl = null, daff = null, thumbnailUrls = [];
+      const formatClock = value => {
+        const seconds = Math.floor(Math.max(0, Number(value) || 0));
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      };
+      function updateVideoControls() {
+        $('playButton').textContent = video.paused ? '▶' : '❚❚';
+        $('playButton').setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
+        $('videoTime').textContent = `${formatClock(video.currentTime)} / ${formatClock(video.duration)}`;
+        $('muteButton').textContent = video.muted || video.volume === 0 ? '🔇' : '🔊';
+        $('muteButton').setAttribute('aria-label', video.muted || video.volume === 0 ? 'Unmute' : 'Mute');
+        $('volumeSlider').value = video.muted ? 0 : video.volume;
+      }
+      $('playButton').addEventListener('click', () => video.paused ? video.play().catch(() => {}) : video.pause());
+      $('rewindButton').addEventListener('click', () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+      $('forwardButton').addEventListener('click', () => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); });
+      $('muteButton').addEventListener('click', () => { video.muted = !video.muted; updateVideoControls(); });
+      $('volumeSlider').addEventListener('input', event => { video.volume = Number(event.target.value); video.muted = video.volume === 0; updateVideoControls(); });
+      $('optionsButton').addEventListener('click', () => {
+        const menu = $('optionsMenu'), open = menu.hidden;
+        menu.hidden = !open;
+        $('optionsButton').setAttribute('aria-expanded', String(open));
+      });
+      $('speedSelect').addEventListener('change', event => { video.playbackRate = Number(event.target.value); });
+      const pipButton = $('pipButton');
+      pipButton.hidden = !('pictureInPictureEnabled' in document) || !document.pictureInPictureEnabled || !video.requestPictureInPicture;
+      pipButton.addEventListener('click', async () => {
+        try {
+          if (document.pictureInPictureElement === video) await document.exitPictureInPicture();
+          else await video.requestPictureInPicture();
+        } catch (_) {}
+      });
+      video.addEventListener('enterpictureinpicture', () => pipButton.setAttribute('aria-label', 'Exit Picture-in-Picture'));
+      video.addEventListener('leavepictureinpicture', () => pipButton.setAttribute('aria-label', 'Enter Picture-in-Picture'));
+      $('fullscreenButton').addEventListener('click', async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await $('videoFrame').requestFullscreen();
+        } catch (_) {}
+      });
+      document.addEventListener('fullscreenchange', () => {
+        $('fullscreenButton').setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen');
+      });
+      ['play', 'pause', 'timeupdate', 'loadedmetadata', 'volumechange', 'durationchange'].forEach(type => video.addEventListener(type, updateVideoControls));
+      const clean = () => {
+        if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+        thumbnailUrls.forEach(URL.revokeObjectURL);
+        thumbnailUrls = [];
+        video.pause(); audio.pause();
+        video.removeAttribute('src'); audio.removeAttribute('src');
+        $('videoFrame').hidden = true; audio.hidden = true;
+        $('chapters').replaceChildren(); $('fullscreenChapters').replaceChildren(); $('artwork').hidden = true;
+        $('title').textContent = '—'; $('artist').textContent = '—';
+        $('status').textContent = 'No file loaded';
+        document.title = 'DAFF Player';
+        media = null; mediaKind = ''; mediaUrl = null; daff = null;
+      };
+      async function parseDaff(file) {
+        const readBytes = async (start, length) => {
+          if (start < 0 || length < 0 || start + length > file.size) throw new Error('truncated file');
+          return new Uint8Array(await file.slice(start, start + length).arrayBuffer());
+        };
+        const readText = async (start, length) => new TextDecoder().decode(await readBytes(start, length));
+        if (file.size < 12 || await readText(0, 4) !== 'DAFF') throw new Error('not a DAFF file (invalid header)');
+        const header = new DataView(await file.slice(0, 12).arrayBuffer());
+        const version = header.getUint8(4);
+        if (version !== 1 && version !== 2) throw new Error('unsupported DAFF version ' + version);
+        const count = header.getUint32(8, true);
+        if (count > 10000) throw new Error('invalid chunk count');
+        let offset = 12, meta = {}, stages = [], thumbnails = {}, audioRange = null, videoRange = null;
+        for (let i = 0; i < count; i++) {
+          if (offset + 8 > file.size) throw new Error('truncated chunk header');
+          const chunkHeader = new Uint8Array(await file.slice(offset, offset + 8).arrayBuffer());
+          const type = new TextDecoder().decode(chunkHeader.subarray(0, 4));
+          const length = new DataView(chunkHeader.buffer).getUint32(4, true);
+          const start = offset + 8, end = start + length;
+          if (end > file.size) throw new Error('truncated ' + type + ' chunk');
+          if (type === 'META' || type === 'STAG') {
+            const maxJsonSize = 8 * 1024 * 1024;
+            if (length > maxJsonSize) throw new Error(type + ' chunk is too large');
+            const value = JSON.parse(await readText(start, length));
+            if (type === 'META') meta = value;
+            else stages = value;
+          } else if (type === 'THMB') {
+            if (length < 2) throw new Error('invalid thumbnail chunk');
+            const idLength = (await readBytes(start, 1))[0], mimeLengthPos = start + 1 + idLength;
+            if (mimeLengthPos >= end) throw new Error('invalid thumbnail metadata');
+            const id = await readText(start + 1, idLength);
+            const mimeLength = (await readBytes(mimeLengthPos, 1))[0];
+            const dataPos = mimeLengthPos + 1 + mimeLength;
+            if (dataPos > end) throw new Error('invalid thumbnail data');
+            const mime = await readText(mimeLengthPos + 1, mimeLength);
+            thumbnails[id] = { mime, start: dataPos, end };
+          } else if (type === 'AUDI') audioRange = { start, end };
+          else if (type === 'VIDE') videoRange = { start, end };
+          offset = end;
+        }
+        if (!Array.isArray(stages)) throw new Error('invalid chapter list');
+        if (version === 2 && !videoRange) throw new Error('DAFF2 file has no video chunk');
+        if (version === 1 && !audioRange) throw new Error('DAFF file has no audio chunk');
+        Object.entries(thumbnails).forEach(([id, thumb]) => {
+          thumbnails[id] = file.slice(thumb.start, thumb.end, thumb.mime || 'image/jpeg');
+        });
+        const audioBytes = audioRange ? file.slice(audioRange.start, audioRange.end, meta.audioMime || 'audio/mpeg') : null;
+        const videoBytes = videoRange ? file.slice(videoRange.start, videoRange.end, meta.videoMime || 'video/mp4') : null;
+        return { version, meta, stages, thumbnails, audioBytes, videoBytes };
+      }
+      const formatTime = value => {
+        const seconds = Number(value) || 0, total = Math.floor(Math.max(0, seconds));
+        const hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60), secs = total % 60;
+        return hours ? `${hours}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}` : `${minutes}:${String(secs).padStart(2,'0')}`;
+      };
+      function updateActiveChapter() {
+        if (!daff || !media || !daff.stages.length) return;
+        let index = daff.stages.findIndex((stage, i) => media.currentTime >= Number(stage.startTime || 0) && (stage.endTime == null || media.currentTime < Number(stage.endTime)));
+        if (index < 0) index = daff.stages.length - 1;
+        [...$('chapters').children, ...$('fullscreenChapters').children].forEach(row => row.classList.toggle('active', Number(row.dataset.chapterIndex) === index));
+        const stage = daff.stages[index];
+        const artUrl = stage && thumbnailUrls[stage.thumbnailId];
+        const art = $('artwork');
+        if (artUrl) { art.src = artUrl; art.hidden = false; }
+        else art.hidden = true;
+        document.title = `${stage && stage.label || daff.meta.title || 'DAFF2'} - DAFF Player`;
+      }
+      function setup(parsed, filename) {
+        clean(); daff = parsed;
+        const isVideo = parsed.version === 2;
+        mediaKind = isVideo ? 'video' : 'audio';
+        const bytes = isVideo ? parsed.videoBytes : parsed.audioBytes;
+        const mime = isVideo ? (parsed.meta.videoMime || 'video/mp4') : (parsed.meta.audioMime || 'audio/mpeg');
+        mediaUrl = URL.createObjectURL(bytes);
+        media = isVideo ? video : audio;
+        if (isVideo) { $('videoFrame').hidden = false; video.src = mediaUrl; }
+        else { audio.hidden = false; audio.src = mediaUrl; }
+        Object.entries(parsed.thumbnails).forEach(([id, thumbnail]) => {
+          thumbnailUrls[id] = URL.createObjectURL(thumbnail);
+        });
+        const title = parsed.meta.title || filename;
+        $('title').textContent = title;
+        $('artist').textContent = parsed.meta.creator || parsed.meta.artist || parsed.meta.album || (isVideo ? 'DAFF2 video' : 'Unknown artist');
+        $('status').textContent = `${parsed.stages.length} chapter${parsed.stages.length === 1 ? '' : 's'} · ${isVideo ? 'DAFF2 video' : 'DAFF audio'}`;
+        document.title = `${title} - DAFF Player`;
+        parsed.stages.forEach((stage, index) => {
+          const makeChapterRow = () => {
+            const row = document.createElement('button'); row.type = 'button'; row.className = 'chapter'; row.dataset.chapterIndex = String(index);
+            const img = document.createElement('img'); img.alt = ''; img.src = thumbnailUrls[stage.thumbnailId] || '';
+            const number = document.createElement('span'); number.className = 'chapter-number'; number.textContent = String(index + 1).padStart(2, '0');
+            const label = document.createElement('span'); label.className = 'chapter-title'; label.textContent = stage.label || `Chapter ${index + 1}`;
+            const time = document.createElement('span'); time.className = 'chapter-time'; time.textContent = formatTime(stage.startTime);
+            row.append(img, number, label, time);
+            row.addEventListener('click', () => { media.currentTime = Number(stage.startTime) || 0; media.play().catch(() => {}); updateActiveChapter(); });
+            return row;
+          };
+          $('chapters').appendChild(makeChapterRow());
+          $('fullscreenChapters').appendChild(makeChapterRow());
+        });
+        media.ontimeupdate = updateActiveChapter;
+        media.onloadedmetadata = updateActiveChapter;
+        if (isVideo) updateVideoControls();
+        updateActiveChapter();
+      }
+      async function load(file) {
+        $('error').hidden = true; $('error').textContent = '';
+        try { setup(await parseDaff(file), file.name); }
+        catch (error) { clean(); $('error').textContent = 'Could not open file: ' + error.message; $('error').hidden = false; }
+      }
+      dropzone.addEventListener('click', event => { if (event.target !== fileInput) fileInput.click(); });
+      fileInput.addEventListener('change', () => { if (fileInput.files[0]) load(fileInput.files[0]); });
+      ['dragenter','dragover'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add('drag'); }));
+      ['dragleave','drop'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove('drag'); }));
+      dropzone.addEventListener('drop', event => { const file = event.dataTransfer.files[0]; if (file) load(file); });
+    })();
+  </script>
+</body>
+</html>
