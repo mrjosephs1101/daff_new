@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create DAFF2 video files with chapters and dynamic thumbnail artwork.">
+  <title>DAFF2 Video Converter</title>
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    body { min-height: 100vh; padding: 24px 14px 48px; }
+    .app { width: min(100%, 760px); margin: 0 auto; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:4px 2px 18px; border-bottom:1px solid var(--color-border); margin-bottom:20px; }
+    .brand { font-weight:800; font-size:24px; letter-spacing:.04em; color:var(--color-primary); }
+    .brand span { color:var(--color-muted); font-size:14px; font-weight:500; }
+    .nav { display:flex; gap:16px; flex-wrap:wrap; color:var(--color-muted); font-size:11px; text-transform:uppercase; letter-spacing:.1em; }
+    .card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius); padding:clamp(16px,4vw,28px); box-shadow:var(--shadow-card); }
+    h1 { font-size:clamp(30px,7vw,48px); color:var(--color-primary); }
+    .intro { color:var(--color-muted); font-size:13px; line-height:1.7; margin:8px 0 22px; }
+    .field-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .field { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+    label, .section-label { color:var(--color-muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+    input[type=text], input[type=url] { width:100%; border:1px solid var(--color-border); border-radius:9px; padding:10px 11px; background:var(--color-surface-strong); color:var(--color-text); }
+    input:focus { border-color:var(--color-primary-dim); outline:2px solid transparent; }
+    .video-picker { display:flex; align-items:center; flex-wrap:wrap; gap:12px; border:1px dashed var(--color-border); border-radius:12px; padding:14px; margin:8px 0 18px; }
+    .video-picker input { max-width:100%; }
+    .hint, .message { color:var(--color-muted); font-size:11px; line-height:1.6; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:24px 0 10px; }
+    .chapter { display:grid; grid-template-columns:minmax(0,1fr) 96px 86px minmax(130px,.8fr) 34px; align-items:center; gap:9px; padding:10px; margin-bottom:8px; background:var(--color-surface-strong); border:1px solid var(--color-border); border-radius:12px; }
+    .chapter input[type=text] { min-width:0; }
+    .chapter input.time { text-align:center; }
+    .preview { width:72px; height:48px; object-fit:cover; background:var(--color-bezel); border:1px solid var(--color-border); border-radius:6px; }
+    .image-picker { display:flex; align-items:center; gap:7px; min-width:0; }
+    .image-picker input { width:100%; min-width:0; color:var(--color-muted); font-size:10px; }
+    button, .button { border:1px solid var(--color-border); border-radius:9px; padding:9px 12px; color:var(--color-text); background:var(--color-tape); cursor:pointer; font:inherit; font-size:12px; }
+    button:hover, .button:hover { border-color:var(--color-primary-dim); }
+    button:disabled { opacity:.45; cursor:default; }
+    .remove { padding:5px 9px; color:var(--color-muted); }
+    .primary { width:100%; margin-top:16px; padding:13px; background:var(--color-primary); color:var(--color-primary-contrast); border-color:var(--color-primary); text-transform:uppercase; letter-spacing:.08em; font-weight:800; }
+    .message { min-height:20px; margin-top:10px; }
+    .message.error { color:#ff8c8c; }
+    .message.success { color:#b8f2c5; }
+    video { display:block; width:100%; max-height:360px; background:#000; border-radius:10px; margin-top:12px; }
+    .spec { border-top:1px solid var(--color-border); margin-top:24px; padding-top:14px; color:var(--color-muted); font-size:11px; line-height:1.6; }
+    @media(max-width:650px) { .chapter { grid-template-columns:minmax(0,1fr) 88px 34px; } .chapter .image-picker { grid-column:1 / 3; } .chapter .preview { grid-column:3; grid-row:2; } }
+    @media(max-width:460px) { .field-grid { grid-template-columns:1fr; gap:0; } .topbar { align-items:flex-start; flex-direction:column; } .nav { gap:12px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="/daff2">DAFF2 <span>// VIDEO FORMAT</span></a>
+      <nav class="nav" aria-label="Main navigation"><a href="/">Home</a><a href="/daff2/player">Player</a></nav>
+    </header>
+    <section class="card">
+      <h1>Make a DAFF2 video.</h1>
+      <p class="intro">Wrap your video in a chapter-aware file with artwork for every moment. The video is copied as-is—no re-encoding and no upload. Chapters and artwork are stored alongside it in one portable .daff2 file.</p>
+      <div class="field-grid">
+        <div class="field"><label for="title">Video title</label><input id="title" type="text" placeholder="A journey through the night"></div>
+        <div class="field"><label for="creator">Creator</label><input id="creator" type="text" placeholder="Creator name"></div>
+      </div>
+      <label class="section-label" for="videoFile">Source video</label>
+      <div class="video-picker"><input id="videoFile" type="file" accept="video/*"><span class="hint" id="videoInfo">Choose a video file. Its original bytes are kept in the DAFF2.</span></div>
+      <video id="previewVideo" controls preload="metadata" hidden></video>
+      <div class="section-head"><span class="section-label">Chapters and artwork</span><button id="addChapter" type="button">+ Add chapter</button></div>
+      <p class="hint">Add a chapter title and start time (mm:ss or hh:mm:ss). Choose artwork for each chapter, or leave it blank to automatically capture a frame from the video at that time.</p>
+      <div id="chapters"></div>
+      <button id="build" class="primary" type="button" disabled>Build and download .daff2</button>
+      <div id="message" class="message" role="status" aria-live="polite">Choose a video and add at least one valid chapter.</div>
+      <div class="spec"><strong>DAFF2 format:</strong> DAFF container header, version 2; UTF-8 META and STAG chunks; one THMB chunk per chapter; and a VIDE chunk containing the untouched source video. The file works offline in the DAFF2 player, subject to browser support for the video's codec.</div>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const videoInput = document.getElementById('videoFile');
+      const previewVideo = document.getElementById('previewVideo');
+      const videoInfo = document.getElementById('videoInfo');
+      const chapterList = document.getElementById('chapters');
+      const buildButton = document.getElementById('build');
+      const message = document.getElementById('message');
+      let sourceFile = null;
+      let sourceUrl = null;
+      let chapterId = 0;
+
+      function setMessage(text, state = '') {
+        message.textContent = text;
+        message.className = 'message' + (state ? ' ' + state : '');
+      }
+      function parseTime(text) {
+        const value = text.trim();
+        if (!value) return NaN;
+        if (/^\d+(?:\.\d+)?$/.test(value)) return Number(value);
+        const parts = value.split(':');
+        if (parts.length < 2 || parts.length > 3 || parts.some(part => !/^\d+(?:\.\d+)?$/.test(part))) return NaN;
+        return parts.reduce((total, part) => total * 60 + Number(part), 0);
+      }
+      function formatTime(seconds) {
+        const whole = Math.max(0, Math.floor(seconds));
+        const h = Math.floor(whole / 3600);
+        const m = Math.floor((whole % 3600) / 60);
+        const s = whole % 60;
+        return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+      }
+      function chapterRows() { return [...chapterList.querySelectorAll('.chapter')]; }
+      function updateState() {
+        const rows = chapterRows();
+        const valid = !!sourceFile && Number.isFinite(previewVideo.duration) && rows.length > 0 && rows.every(row => {
+          const time = parseTime(row.querySelector('.time').value);
+          return row.querySelector('.label').value.trim() && Number.isFinite(time) && time >= 0 && time < previewVideo.duration;
+        });
+        buildButton.disabled = !valid;
+        if (!sourceFile) setMessage('Choose a video and add at least one valid chapter.');
+        else if (!rows.length) setMessage('Add at least one chapter.');
+        else if (!valid) setMessage('Each chapter needs a title and a start time within the video duration.', 'error');
+        else setMessage(`${rows.length} chapter${rows.length === 1 ? '' : 's'} ready. Artwork is optional; missing images are captured from the video when you build.`);
+      }
+      function addChapter(title = '', start = '') {
+        const id = chapterId++;
+        const row = document.createElement('div');
+        row.className = 'chapter';
+        row.innerHTML = `<input class="label" type="text" aria-label="Chapter title" placeholder="Chapter title"><input class="time" type="text" aria-label="Chapter start time" placeholder="0:00"><div class="image-picker"><input class="art" type="file" accept="image/*" aria-label="Optional chapter artwork"></div><img class="preview" alt="Chapter artwork preview" hidden><button class="remove" type="button" aria-label="Remove chapter">×</button>`;
+        row.dataset.chapterId = String(id);
+        row.querySelector('.label').value = title;
+        row.querySelector('.time').value = start;
+        const artInput = row.querySelector('.art');
+        const image = row.querySelector('.preview');
+        let imageUrl = null;
+        artInput.addEventListener('change', () => {
+          if (imageUrl) URL.revokeObjectURL(imageUrl);
+          const file = artInput.files[0];
+          if (!file) { image.hidden = true; updateState(); return; }
+          imageUrl = URL.createObjectURL(file);
+          image.src = imageUrl;
+          image.hidden = false;
+          updateState();
+        });
+        row.querySelector('.remove').addEventListener('click', () => {
+          if (imageUrl) URL.revokeObjectURL(imageUrl);
+          row.remove();
+          updateState();
+        });
+        row.querySelectorAll('input').forEach(input => input.addEventListener('input', updateState));
+        chapterList.appendChild(row);
+        updateState();
+      }
+      document.getElementById('addChapter').addEventListener('click', () => addChapter('', chapterRows().length ? '' : '0:00'));
+      videoInput.addEventListener('change', () => {
+        if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+        sourceFile = videoInput.files[0] || null;
+        if (!sourceFile) { previewVideo.hidden = true; updateState(); return; }
+        sourceUrl = URL.createObjectURL(sourceFile);
+        previewVideo.src = sourceUrl;
+        previewVideo.hidden = false;
+        videoInfo.textContent = `${sourceFile.name} — loading duration…`;
+        previewVideo.onloadedmetadata = () => {
+          videoInfo.textContent = `${sourceFile.name} — ${formatTime(previewVideo.duration)} — ${sourceFile.size.toLocaleString()} bytes`;
+          updateState();
+        };
+        previewVideo.onerror = () => {
+          videoInfo.textContent = `${sourceFile.name} — duration could not be read`;
+          updateState();
+        };
+        updateState();
+      });
+      function u32le(value) {
+        const bytes = new Uint8Array(4);
+        new DataView(bytes.buffer).setUint32(0, value, true);
+        return bytes;
+      }
+      function chunk(type, parts) {
+        const payloadLength = parts.reduce((sum, part) => sum + (part instanceof Blob ? part.size : part.byteLength), 0);
+        if (payloadLength > 0xffffffff) throw new Error('A DAFF2 chunk cannot exceed 4 GiB.');
+        return [new TextEncoder().encode(type), u32le(payloadLength), ...parts];
+      }
+      function captureFrame(time) {
+        return new Promise((resolve, reject) => {
+          if (!Number.isFinite(previewVideo.duration) || previewVideo.readyState < 2) {
+            reject(new Error('The browser could not decode the selected video.'));
+            return;
+          }
+          const seekTime = Math.min(Math.max(0, time), Math.max(0, previewVideo.duration - 0.05));
+          const onSeeked = () => {
+            previewVideo.removeEventListener('seeked', onSeeked);
+            try {
+              const canvas = document.createElement('canvas');
+              const scale = Math.min(1, 640 / previewVideo.videoWidth);
+              canvas.width = Math.max(1, Math.round(previewVideo.videoWidth * scale));
+              canvas.height = Math.max(1, Math.round(previewVideo.videoHeight * scale));
+              canvas.getContext('2d').drawImage(previewVideo, 0, 0, canvas.width, canvas.height);
+              canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not create a chapter thumbnail.')), 'image/jpeg', 0.86);
+            } catch (error) { reject(error); }
+          };
+          previewVideo.addEventListener('seeked', onSeeked, { once: true });
+          previewVideo.currentTime = seekTime;
+          if (Math.abs(previewVideo.currentTime - seekTime) < 0.01) onSeeked();
+          setTimeout(() => {
+            previewVideo.removeEventListener('seeked', onSeeked);
+            reject(new Error('Timed out capturing a frame. Try choosing a thumbnail image for each chapter.'));
+          }, 10000);
+        });
+      }
+      async function build() {
+        buildButton.disabled = true;
+        setMessage('Preparing chapter artwork…');
+        try {
+          const chapters = chapterRows().map(row => ({
+            label: row.querySelector('.label').value.trim(),
+            start: parseTime(row.querySelector('.time').value),
+            art: row.querySelector('.art').files[0] || null
+          })).sort((a, b) => a.start - b.start);
+          for (let i = 1; i < chapters.length; i++) {
+            if (chapters[i].start <= chapters[i - 1].start) throw new Error('Chapter start times must be unique and in increasing order.');
+          }
+          const thumbnailBlobs = [];
+          for (let i = 0; i < chapters.length; i++) {
+            setMessage(`Preparing artwork ${i + 1} of ${chapters.length}…`);
+            thumbnailBlobs.push(chapters[i].art || await captureFrame(chapters[i].start));
+          }
+          const title = document.getElementById('title').value.trim() || sourceFile.name.replace(/\.[^.]+$/, '');
+          const meta = {
+            format: 'DAFF2', version: 2, title,
+            creator: document.getElementById('creator').value.trim(),
+            videoMime: sourceFile.type || 'video/mp4',
+            videoName: sourceFile.name,
+            duration: Math.round(previewVideo.duration * 1000) / 1000,
+            createdAt: new Date().toISOString()
+          };
+          const stageData = chapters.map((chapter, index) => ({
+            id: `chapter${index}`, label: chapter.label, startTime: chapter.start,
+            endTime: index + 1 < chapters.length ? chapters[index + 1].start : null,
+            thumbnailId: `thumb${index}`
+          }));
+          const chunks = [
+            ...chunk('META', [new TextEncoder().encode(JSON.stringify(meta))]),
+            ...chunk('STAG', [new TextEncoder().encode(JSON.stringify(stageData))])
+          ];
+          thumbnailBlobs.forEach((blob, index) => {
+            const id = new TextEncoder().encode(`thumb${index}`);
+            const mime = new TextEncoder().encode(blob.type || (chapters[index].art?.type) || 'image/jpeg');
+            if (id.length > 255 || mime.length > 255) throw new Error('Thumbnail metadata is too long.');
+            chunks.push(...chunk('THMB', [new Uint8Array([id.length]), id, new Uint8Array([mime.length]), mime, blob]));
+          });
+          chunks.push(...chunk('VIDE', [sourceFile]));
+          const header = [new TextEncoder().encode('DAFF'), new Uint8Array([2, 0, 0, 0]), u32le(chapters.length + 3)];
+          const output = new Blob([...header, ...chunks], { type: 'application/octet-stream' });
+          const url = URL.createObjectURL(output);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${title.replace(/[^a-z0-9 _-]/gi, '').trim() || 'video'}.daff2`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          setMessage(`DAFF2 created (${(output.size / 1048576).toFixed(1)} MB).`, 'success');
+        } catch (error) {
+          setMessage(error.message || 'Could not build the DAFF2 file.', 'error');
+        } finally { updateState(); }
+      }
+      buildButton.addEventListener('click', build);
+      addChapter('', '0:00');
+    })();
+  </script>
+</body>
+</html>
