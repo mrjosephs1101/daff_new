@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DAFF Converter</title>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .converter-body {
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px 60px;
+    }
+
+    .deck {
+      width: 100%;
+      max-width: 660px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .deck-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 20px;
+      padding: 2px 4px 16px;
+      border-bottom: 1px solid var(--color-border);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      font-family: var(--font-heading);
+      font-size: 26px;
+      letter-spacing: 1px;
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: var(--color-muted);
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--color-muted);
+      text-align: right;
+    }
+
+    .section {
+      margin-bottom: 22px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      color: var(--color-muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--color-muted);
+    }
+
+    .field input[type="text"] {
+      width: 100%;
+      background: var(--color-surface-strong);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+      padding: 8px 10px;
+      border-radius: calc(var(--radius) / 2);
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field input[type="text"]:focus,
+    .stage-card-top input[type="text"]:focus {
+      border-color: var(--color-primary-dim);
+    }
+
+    .audio-picker {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--color-surface-strong);
+      border: 1px dashed var(--color-border);
+      border-radius: calc(var(--radius) / 1.5);
+      padding: 14px;
+    }
+
+    .audio-picker .info {
+      font-size: 12px;
+      color: var(--color-muted);
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .audio-picker .info strong {
+      color: var(--color-text);
+      font-weight: 500;
+    }
+
+    .btn-file,
+    .btn-remove,
+    .btn-add-stage,
+    .btn-build {
+      font-family: var(--font-body);
+      cursor: pointer;
+    }
+
+    .btn-file {
+      background: var(--color-tape);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+      padding: 7px 12px;
+      border-radius: calc(var(--radius) / 2);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .btn-file:hover {
+      background: var(--color-primary-dim);
+    }
+
+    input[type="file"] {
+	  position: absolute;
+	  width: 1px;
+	  height: 1px;
+	  padding: 0;
+	  margin: -1px;
+	  overflow: hidden;
+	  clip: rect(0, 0, 0, 0);
+	  white-space: nowrap;
+	  border: 0;
+	}
+
+    .stage-card {
+      background: var(--color-surface-strong);
+      border: 1px solid var(--color-border);
+      border-radius: calc(var(--radius) / 1.5);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .stage-card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stage-card-top .idx {
+      font-family: var(--font-heading);
+      font-size: 20px;
+      color: var(--color-primary);
+      width: 26px;
+    }
+
+    .stage-card-top input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--color-border);
+      color: var(--color-text);
+      padding: 4px 2px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .btn-remove {
+      background: transparent;
+      border: 1px solid var(--color-border);
+      color: var(--color-muted);
+      width: 24px;
+      height: 24px;
+      border-radius: calc(var(--radius) / 2);
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .btn-remove:hover {
+      color: var(--color-accent-red);
+      border-color: var(--color-accent-red);
+    }
+
+    .stage-card-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-card-row .field {
+      flex-shrink: 0;
+    }
+
+    .start-field input {
+      width: 84px !important;
+    }
+
+    .thumb-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .thumb-preview {
+      width: 34px;
+      height: 34px;
+      border-radius: calc(var(--radius) / 2);
+      object-fit: cover;
+      border: 1px solid var(--color-border);
+      flex-shrink: 0;
+      background: var(--color-bezel);
+    }
+
+    .thumb-name {
+      font-size: 11px;
+      color: var(--color-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-add-stage {
+      width: 100%;
+      background: transparent;
+      border: 1px dashed var(--color-border);
+      color: var(--color-muted);
+      padding: 10px;
+      border-radius: calc(var(--radius) / 1.5);
+      font-size: 12px;
+    }
+
+    .btn-add-stage:hover {
+      border-color: var(--color-primary-dim);
+      color: var(--color-text);
+    }
+
+    .build-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-build {
+      background: var(--color-primary-dim);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+      padding: 13px;
+      border-radius: calc(var(--radius) / 1.5);
+      font-family: var(--font-heading);
+      font-size: 18px;
+      letter-spacing: 1px;
+    }
+
+    .btn-build:hover {
+      background: var(--color-primary);
+      color: var(--color-primary-contrast);
+    }
+
+    .btn-build:disabled,
+    .btn-library:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .btn-library {
+      background: transparent;
+      border: 1px solid var(--color-border);
+      color: var(--color-muted);
+      padding: 11px 13px;
+      border-radius: calc(var(--radius) / 1.5);
+      font-family: var(--font-body);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-library:not(:disabled):hover {
+      border-color: var(--color-primary-dim);
+      color: var(--color-primary);
+    }
+
+    .msg {
+      font-size: 12px;
+      padding: 2px;
+    }
+
+    .msg.err {
+      color: var(--color-accent-red);
+    }
+
+    .msg.ok {
+      color: var(--color-accent-green);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--color-muted);
+      line-height: 1.5;
+      margin-top: 4px;
+    }
+
+    .source-panel {
+      background: linear-gradient(145deg, color-mix(in srgb, var(--color-primary) 9%, var(--color-surface-strong)), var(--color-surface-strong));
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .source-panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .source-panel-title {
+      color: var(--color-text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .source-panel-copy {
+      color: var(--color-muted);
+      font-size: 11px;
+      line-height: 1.5;
+      margin-top: 3px;
+    }
+
+    .youtube-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .youtube-controls input,
+    .source-panel textarea {
+      width: 100%;
+      background: var(--color-bg);
+      border: 1px solid var(--color-border);
+      border-radius: calc(var(--radius) / 2);
+      color: var(--color-text);
+      padding: 10px 11px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .source-panel textarea {
+      min-height: 96px;
+      resize: vertical;
+      margin-top: 10px;
+      line-height: 1.55;
+    }
+
+    .youtube-controls input:focus,
+    .source-panel textarea:focus {
+      border-color: var(--color-primary);
+    }
+
+    .btn-import {
+      border: 1px solid var(--color-primary);
+      border-radius: calc(var(--radius) / 2);
+      background: var(--color-primary);
+      color: var(--color-primary-contrast);
+      padding: 0 13px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-import:hover {
+      opacity: .86;
+    }
+
+    .btn-import:disabled {
+      opacity: .5;
+      cursor: wait;
+    }
+
+    .source-message {
+      min-height: 18px;
+      margin-top: 8px;
+      color: var(--color-muted);
+      font-size: 11px;
+    }
+
+    .source-message.error {
+      color: var(--color-accent-red);
+    }
+
+    .source-message.success {
+      color: var(--color-accent-green);
+    }
+
+    .source-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 13px 0 4px;
+      color: var(--color-muted);
+      font-size: 9px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .source-divider::before,
+    .source-divider::after {
+      content: '';
+      height: 1px;
+      flex: 1;
+      background: var(--color-border);
+    }
+
+    @media (max-width: 560px) {
+
+      .youtube-controls {
+        grid-template-columns: 1fr;
+      }
+
+      .btn-import {
+        min-height: 40px;
+      }
+
+      .deck {
+        padding: 16px;
+      }
+
+      .deck-header,
+      .field-grid,
+      .stage-card-row {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .status {
+        text-align: left;
+      }
+
+      .thumb-picker {
+        width: 100%;
+      }
+
+      .start-field input {
+        width: 100% !important;
+      }
+    }
+
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.mb-2{margin-bottom:0.5rem}.mt-2{margin-top:0.5rem}.flex{display:flex}.flex-wrap{flex-wrap:wrap}.justify-end{justify-content:flex-end}.gap-4{gap:1rem}.text-right{text-align:right}.text-\[10px\]{font-size:10px}.uppercase{text-transform:uppercase}.tracking-widest{letter-spacing:0.1em}.text-\[var\(--color-muted\)\]{color:var(--color-muted)}.text-\[var\(--color-primary\)\]{color:var(--color-primary)}.hover\:text-\[var\(--color-primary\)\]:hover{color:var(--color-primary)}</style><style>.f4wp3soi2Iz7cL8_mBs6 {
+  filter: hue-rotate(310deg) saturate(1.5) grayscale(0%) !important;
+  -webkit-filter: hue-rotate(310deg) saturate(1.5) grayscale(0%) !important;
+  animation: unset !important;
+  -webkit-animation: unset !important;
+  animation-iteration-count: unset !important;
+  -webkit-animation-iteration-count: unset !important;
+  opacity: 1 !important;
+}
+
+.QL9G5PpDdywx4j2ui923 {
+  filter: hue-rotate(55deg) saturate(1.5) grayscale(0%) !important;
+  -webkit-filter: hue-rotate(55deg) saturate(1.5) grayscale(0%) !important;
+  animation: unset !important;
+  -webkit-animation: unset !important;
+  animation-iteration-count: unset !important;
+  -webkit-animation-iteration-count: unset !important;
+  opacity: 1 !important;
+}
+
+.Oo2MI2VIHvBW0d3CNQFf {
+  all: unset !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: var(--gg-max-safe-z-index) !important;
+  background-color: rgba(0, 0, 0, 0.55) !important;
+  padding: 10% 22% !important;
+}
+
+.bsMCAr_1yx38G28xSnp0 {
+  all: unset !important;
+  display: flex !important;
+  padding: 40px 40px 80px 40px !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  gap: 16px !important;
+  border-radius: 24px !important;
+  background: white !important;
+  box-shadow: 0px 0px 32px 0px rgba(0, 0, 0, 0.01) !important;
+  font-family: "system-ui" !important;
+}
+
+.mK6GsL_ksD76QBv2Q9Rm {
+  all: unset !important;
+  align-self: end !important;
+  cursor: pointer !important;
+  width: 28px !important;
+  height: 28px !important;
+}
+
+.ZRdpyHz_lPKJTduRoi2r {
+  all: unset !important;
+  color: #737373 !important;
+  font-size: 16px !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+}
+
+.IouG7eaxgvWr8ZI5V33y {
+  all: unset !important;
+  color: #262626 !important;
+  font-size: 28px !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  line-height: 36px !important;
+  max-width: 50% !important;
+}
+
+.YhdyXKVdzY35BFihC2qA {
+  all: unset !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  line-clamp: 1 !important;
+  -webkit-line-clamp: 1 !important;
+  overflow: hidden !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 1 !important;
+  color: #262626 !important;
+  text-overflow: ellipsis !important;
+  font-size: 16px !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  line-height: 24px !important;
+}
+
+.bHZUZBmaR2PRIcnonKfj {
+  all: unset !important;
+  display: flex !important;
+  color: #262626 !important;
+  width: 400px !important;
+  padding: 24px 0px !important;
+  flex-direction: column !important;
+  font-size: 16px !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 12px !important;
+  border-radius: 8px !important;
+  background-color: #f7f8fa !important;
+}
+
+.xzM886eGcfGojrQZEDVg {
+  all: unset !important;
+  color: #595959 !important;
+  font-size: 14px !important;
+}
+
+.c02YVWC3ItBlsPlnjpIg {
+  all: unset !important;
+  color: #262626 !important;
+  font-weight: bold !important;
+}
+</style></head>
+
+<body class="converter-body">
+  <main class="deck">
+    <header class="deck-header">
+      <a class="brand" href="/">DAFF <span>// converter</span></a>
+      <div class="text-right">
+        <nav class="mb-2 flex flex-wrap justify-end gap-4 text-[10px] uppercase tracking-widest text-[var(--color-muted)]" aria-label="Main navigation">
+          <a href="/" class="hover:text-[var(--color-primary)]">Home</a>
+          <a href="/player" class="hover:text-[var(--color-primary)]">Player</a>
+          <a href="/library" class="hover:text-[var(--color-primary)]">Library</a>
+        </nav>
+        <div class="status">Builds a .daff file in this browser tab —<br>nothing is uploaded unless you choose library upload.</div>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="section-label">Track info</div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="titleInput">Title</label>
+          <input type="text" id="titleInput" placeholder="Everywhere at the End of Time">
+        </div>
+        <div class="field">
+          <label for="artistInput">Artist</label>
+          <input type="text" id="artistInput" placeholder="The Caretaker">
+        </div>
+      </div>
+      <div class="field" style="margin-top: 10px;">
+        <label for="albumInput">Album (optional)</label>
+        <input type="text" id="albumInput" placeholder="">
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label">YouTube metadata assist</div>
+      <div class="source-panel">
+        <div class="source-panel-header">
+          <div>
+            <div class="source-panel-title">Start with a video link</div>
+            <p class="source-panel-copy">Use the Python service and yt-dlp to read the video title, channel, and available chapters. Imported chapters become editable DAFF stages.</p>
+          </div>
+          <span class="text-[10px] uppercase tracking-widest text-[var(--color-primary)]">Optional</span>
+        </div>
+        <div class="youtube-controls">
+          <input id="youtubeUrl" type="url" placeholder="Paste a YouTube video link" aria-label="YouTube video link">
+          <button id="btnImportYoutube" class="btn-import" type="button">Import video metadata</button>
+        </div>
+        <div id="youtubeMessage" class="source-message" aria-live="polite">The backend reads available chapter metadata with yt-dlp. If none is exposed, paste description text or add stages manually.</div>
+        <div class="source-divider">Chapter text</div>
+        <textarea id="youtubeDescription" aria-label="Paste YouTube video description" placeholder="Paste the video's description here. Timestamped lines such as 0:00 Intro or 01:24 Second chapter will become stages."></textarea>
+        <button id="btnImportChapters" class="btn-add-stage mt-2" type="button">Read timestamps into stages</button>
+        <p class="hint">yt-dlp only reads publicly available metadata and does not download the video. Chapter data is not available for every video; paste the description or add stages manually as a fallback. Review labels and times, then add a thumbnail to every stage before building.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label">Audio file</div>
+      <div class="audio-picker">
+        <div class="info" id="audioInfo">no audio file chosen</div>
+        <button class="btn-file" id="btnAudio" type="button">choose file</button>
+        <input type="file" id="audioInput" accept="audio/*">
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-label">Stages / chapters</div>
+      <div class="hint" style="margin-bottom: 10px;">Each stage needs a label, a start time, and a thumbnail. The end time of each stage is set automatically to the start of the next one — the last stage just runs to the end of the audio.</div>
+      <div id="stagesList"></div>
+      <button class="btn-add-stage" id="btnAddStage" type="button">+ add stage</button>
+    </section>
+
+    <div class="build-row">
+      <button class="btn-build" id="btnBuild" type="button" disabled="">BUILD &amp; DOWNLOAD .DAFF</button>
+      <button class="btn-library" id="btnLibrary" type="button" disabled="">SAVE TO LIBRARY</button>
+      <div class="msg err" id="buildMsg">choose an audio file (+3 more)</div>
+    </div>
+  </main>
+
+  <script>
+    (function() {
+      const titleInput = document.getElementById('titleInput');
+      const artistInput = document.getElementById('artistInput');
+      const albumInput = document.getElementById('albumInput');
+      const audioInput = document.getElementById('audioInput');
+      const btnAudio = document.getElementById('btnAudio');
+      const audioInfo = document.getElementById('audioInfo');
+      const stagesList = document.getElementById('stagesList');
+      const btnAddStage = document.getElementById('btnAddStage');
+      const btnBuild = document.getElementById('btnBuild');
+      const btnLibrary = document.getElementById('btnLibrary');
+      const buildMsg = document.getElementById('buildMsg');
+      const youtubeUrl = document.getElementById('youtubeUrl');
+      const youtubeDescription = document.getElementById('youtubeDescription');
+      const youtubeMessage = document.getElementById('youtubeMessage');
+      const btnImportYoutube = document.getElementById('btnImportYoutube');
+      const btnImportChapters = document.getElementById('btnImportChapters');
+
+      let audioFile = null;
+      let audioDuration = null;
+      let youtubeThumbnailFile = null;
+      let stageCount = 0;
+      const stages = {};
+
+      btnAudio.addEventListener('click', () => audioInput.click());
+
+      function setYoutubeMessage(message, state) {
+        youtubeMessage.textContent = message;
+        youtubeMessage.className = 'source-message' + (state ? ' ' + state : '');
+      }
+
+      function isYoutubeVideoUrl(value) {
+        try {
+          const url = new URL(value);
+          const host = url.hostname.toLowerCase().replace(/^www\./, '');
+          if (host === 'youtu.be') return url.pathname.length > 1;
+          if (host === 'youtube.com' || host === 'm.youtube.com') {
+            return url.pathname === '/watch' ? Boolean(url.searchParams.get('v')) : /^\/(shorts|live|embed)\/[^/]+/.test(url.pathname);
+          }
+        } catch (error) {
+          return false;
+        }
+        return false;
+      }
+
+      btnImportYoutube.addEventListener('click', async () => {
+        const link = youtubeUrl.value.trim();
+        if (!isYoutubeVideoUrl(link)) {
+          setYoutubeMessage('Enter a valid YouTube video link first.', 'error');
+          youtubeUrl.focus();
+          return;
+        }
+
+        btnImportYoutube.disabled = true;
+        setYoutubeMessage('Reading the public video title and channel…');
+        try {
+          const response = await fetch('/api/youtube-metadata', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ url: link })
+          });
+          const responseText = await response.text();
+          const contentType = response.headers.get('content-type') || '';
+          let details;
+          try {
+            details = JSON.parse(responseText);
+          } catch (parseError) {
+            if (contentType.includes('text/html') || /^\s*</.test(responseText)) {
+              throw new Error('The metadata API returned a web page instead of JSON. Start the Python backend with `python3 api.py`, then try again.');
+            }
+            throw new Error('The metadata API returned an unreadable response. Make sure the Python backend is running with `python3 api.py`.');
+          }
+          if (!response.ok) throw new Error(details.error || 'Metadata lookup failed.');
+          if (details.title) titleInput.value = details.title;
+          if (details.artist) artistInput.value = details.artist;
+          youtubeThumbnailFile = null;
+
+          const chapters = Array.isArray(details.chapters) ? details.chapters : [];
+          if (chapters.length) {
+            const hasStages = Object.values(stages).some((stage) =>
+              stage.labelEl.value.trim() || stage.startEl.value.trim() || stage.thumbFile
+            );
+            const shouldImport = !hasStages || window.confirm(
+              'Replace the current stage list with ' + chapters.length + ' chapters found for this video?'
+            );
+            if (shouldImport) {
+              Object.values(stages).forEach((stage) => stage.card.remove());
+              Object.keys(stages).forEach((id) => delete stages[id]);
+              chapters.forEach((chapter) => {
+                addStage();
+                const card = stagesList.lastElementChild;
+                const stage = stages[card.dataset.id];
+                stage.labelEl.value = chapter.label;
+                stage.startEl.value = fmtTime(chapter.start);
+              });
+              renumberStages();
+              setYoutubeMessage(
+                'Title, channel, and ' + chapters.length + ' editable chapters imported. Add a thumbnail to every stage before building.',
+                'success'
+              );
+            } else {
+              setYoutubeMessage(
+                'Title and channel imported. Existing stages were kept; chapter metadata is available but was not applied.',
+                'success'
+              );
+            }
+          } else {
+            setYoutubeMessage(
+              'Title and channel imported, but yt-dlp found no chapter metadata. Paste the video description below or add stages manually.',
+              'success'
+            );
+          }
+          updateBuildState();
+        } catch (error) {
+          setYoutubeMessage(
+            (error.message || 'Could not read video details.') + ' You can still paste chapter text below or add stages manually.',
+            'error'
+          );
+        } finally {
+          btnImportYoutube.disabled = false;
+        }
+      });
+
+      function parseYoutubeChapters(text) {
+        const found = [];
+        const timestampPattern = /^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s*(?:[-–—|:]\s*)?(.+?)\s*$/;
+        text.split(/\r?\n/).forEach((line) => {
+          const cleaned = line.replace(/^\s*[-*•]\s*/, '');
+          const match = cleaned.match(timestampPattern);
+          if (!match) return;
+          const hours = Number(match[1] || 0);
+          const minutes = Number(match[2]);
+          const seconds = Number(match[3]);
+          const label = match[4].trim();
+          const start = hours * 3600 + minutes * 60 + seconds;
+          if (label && !found.some((chapter) => chapter.start === start)) found.push({ label, start });
+        });
+        return found.sort((a, b) => a.start - b.start);
+      }
+
+      btnImportChapters.addEventListener('click', () => {
+        const chapters = parseYoutubeChapters(youtubeDescription.value);
+        if (!chapters.length) {
+          setYoutubeMessage('No timestamped chapter lines found. Try lines like “0:00 Intro” or “1:24 Second section”.', 'error');
+          return;
+        }
+        if (Object.keys(stages).length && !window.confirm('Replace the current stage list with ' + chapters.length + ' chapters from the description?')) return;
+        Object.values(stages).forEach((stage) => stage.card.remove());
+        Object.keys(stages).forEach((id) => delete stages[id]);
+        chapters.forEach((chapter) => {
+          addStage();
+          const card = stagesList.lastElementChild;
+          const stage = stages[card.dataset.id];
+          stage.labelEl.value = chapter.label;
+          stage.startEl.value = fmtTime(chapter.start);
+          if (youtubeThumbnailFile) {
+            stage.thumbFile = youtubeThumbnailFile;
+            stage.thumbName.textContent = 'video thumbnail — replace if needed';
+            stage.thumbPreview.src = URL.createObjectURL(youtubeThumbnailFile);
+          }
+        });
+        updateBuildState();
+        const thumbnailMessage = youtubeThumbnailFile
+          ? ' The video thumbnail was applied as a replaceable default on each stage.'
+          : ' Choose a thumbnail image for each stage before building.';
+        setYoutubeMessage(chapters.length + ' timestamped chapters added as editable stages.' + thumbnailMessage, 'success');
+      });
+
+      audioInput.addEventListener('change', () => {
+        const file = audioInput.files[0];
+        if (!file) return;
+        audioFile = file;
+        audioDuration = null;
+        audioInfo.innerHTML = `<strong>${escapeHtml(file.name)}</strong> — reading duration…`;
+
+        const tempAudio = document.createElement('audio');
+        tempAudio.preload = 'metadata';
+        const url = URL.createObjectURL(file);
+        tempAudio.src = url;
+        tempAudio.addEventListener('loadedmetadata', () => {
+          audioDuration = tempAudio.duration;
+          audioInfo.innerHTML = `<strong>${escapeHtml(file.name)}</strong> — ${fmtTime(audioDuration)} (${humanSize(file.size)})`;
+          URL.revokeObjectURL(url);
+          updateBuildState();
+        });
+        tempAudio.addEventListener('error', () => {
+          audioInfo.innerHTML = `<strong>${escapeHtml(file.name)}</strong> — ${humanSize(file.size)} (duration unknown)`;
+          URL.revokeObjectURL(url);
+          updateBuildState();
+        });
+        updateBuildState();
+      });
+
+      
+	  function addStage() {
+	    const id = 'stage' + stageCount++;
+	    const card = document.createElement('div');
+	  
+	    card.className = 'stage-card';
+	    card.dataset.id = id;
+	  
+	    card.innerHTML = `
+	      <div class="stage-card-top">
+	        <span class="idx">--</span>
+	        <input
+	          type="text"
+	          class="label-input"
+	          placeholder="Stage label (e.g. Stage 1, A1)"
+	        >
+	        <button
+	          class="btn-remove"
+	          title="Remove stage"
+	          type="button"
+	        >&times;</button>
+	      </div>
+	  
+	      <div class="stage-card-row">
+	        <div class="field start-field">
+	          <label>Start (mm:ss)</label>
+	          <input type="text" class="start-input" placeholder="0:00">
+	        </div>
+	  
+	        <div class="thumb-picker">
+	          <img class="thumb-preview" alt="Thumbnail preview">
+	          <button class="btn-file btn-thumb" type="button">
+	            Choose image
+	          </button>
+	          <span class="thumb-name">No thumbnail</span>
+	          <input
+	            type="file"
+	            class="thumb-input"
+	            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+	          >
+	        </div>
+	      </div>
+	    `;
+	  
+	    stagesList.appendChild(card);
+	  
+	    const labelEl = card.querySelector('.label-input');
+	    const startEl = card.querySelector('.start-input');
+	    const removeBtn = card.querySelector('.btn-remove');
+	    const thumbBtn = card.querySelector('.btn-thumb');
+	    const thumbInput = card.querySelector('.thumb-input');
+	    const thumbPreview = card.querySelector('.thumb-preview');
+	    const thumbName = card.querySelector('.thumb-name');
+	  
+	    stages[id] = {
+	      card,
+	      labelEl,
+	      startEl,
+	      thumbFile: null,
+	      thumbPreview,
+	      thumbName,
+	      previewUrl: null
+	    };
+	  
+	    labelEl.addEventListener('input', updateBuildState);
+	    startEl.addEventListener('input', updateBuildState);
+	  
+	    // Open the file chooser for this stage only.
+	    thumbBtn.addEventListener('click', () => {
+	      thumbInput.click();
+	    });
+	  
+	    // Store the selected image and display its preview.
+	    thumbInput.addEventListener('change', () => {
+	      const file = thumbInput.files?.[0];
+	      if (!file) return;
+	  
+	      if (!file.type.startsWith('image/')) {
+	        thumbInput.value = '';
+	        thumbName.textContent = 'Please select an image';
+	        return;
+	      }
+	  
+	      const stage = stages[id];
+	      if (!stage) return;
+	  
+	      // Release the previous preview URL to avoid memory leaks.
+	      if (stage.previewUrl) {
+	        URL.revokeObjectURL(stage.previewUrl);
+	      }
+	  
+	      stage.thumbFile = file;
+	      stage.previewUrl = URL.createObjectURL(file);
+	  
+	      thumbPreview.src = stage.previewUrl;
+	      thumbName.textContent = file.name;
+	      thumbName.title = file.name;
+	  
+	      updateBuildState();
+	    });
+	  
+	    removeBtn.addEventListener('click', () => {
+	      const stage = stages[id];
+	  
+	      if (stage?.previewUrl) {
+	        URL.revokeObjectURL(stage.previewUrl);
+	      }
+	  
+	      card.remove();
+	      delete stages[id];
+	  
+	      renumberStages();
+	      updateBuildState();
+	    });
+	  
+	    renumberStages();
+	    updateBuildState();
+	  
+	    return id;
+	  }
+
+      function renumberStages() {
+        Array.from(stagesList.children).forEach((card, index) => {
+          card.querySelector('.idx').textContent = String(index + 1).padStart(2, '0');
+        });
+      }
+
+      btnAddStage.addEventListener('click', addStage);
+
+      function escapeHtml(value) {
+        const div = document.createElement('div');
+        div.textContent = value == null ? '' : String(value);
+        return div.innerHTML;
+      }
+
+      function fmtTime(seconds) {
+        if (!isFinite(seconds) || seconds < 0) return '0:00';
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const secs = Math.floor(seconds % 60);
+        return (hours > 0 ? hours + ':' + String(minutes).padStart(2, '0') : minutes) + ':' + String(secs).padStart(2, '0');
+      }
+
+      function humanSize(bytes) {
+        for (const unit of ['B', 'KB', 'MB', 'GB']) {
+          if (bytes < 1024) return bytes.toFixed(unit === 'B' ? 0 : 1) + unit;
+          bytes /= 1024;
+        }
+        return bytes.toFixed(1) + 'TB';
+      }
+
+      function parseTimeInput(value) {
+        value = (value || '').trim();
+        if (!value) return null;
+        if (/^\d+(\.\d+)?$/.test(value)) return parseFloat(value);
+        const parts = value.split(':').map((part) => part.trim());
+        if (parts.some((part) => part === '' || isNaN(Number(part)))) return null;
+        return parts.reduce((seconds, part) => seconds * 60 + Number(part), 0);
+      }
+
+      function updateBuildState() {
+        buildMsg.textContent = '';
+        buildMsg.className = 'msg';
+        const stageEls = Object.values(stages);
+        const problems = [];
+        if (!audioFile) problems.push('choose an audio file');
+        if (stageEls.length === 0) problems.push('add at least one stage');
+        stageEls.forEach((stage, index) => {
+          if (!stage.labelEl.value.trim()) problems.push(`stage ${index + 1} needs a label`);
+          if (parseTimeInput(stage.startEl.value) === null) problems.push(`stage ${index + 1} needs a valid start time`);
+          if (!stage.thumbFile) problems.push(`stage ${index + 1} needs a thumbnail`);
+        });
+        btnBuild.disabled = problems.length > 0;
+        btnLibrary.disabled = problems.length > 0 || !audioDuration;
+        if (problems.length > 0 && (audioFile || stageEls.length > 0)) {
+          buildMsg.textContent = problems[0] + (problems.length > 1 ? ` (+${problems.length - 1} more)` : '');
+          buildMsg.classList.add('err');
+        }
+      }
+
+      function u32le(number) {
+        const bytes = new Uint8Array(4);
+        new DataView(bytes.buffer).setUint32(0, number, true);
+        return bytes;
+      }
+
+      function chunkParts(typeString, payloadParts) {
+        const typeBytes = new TextEncoder().encode(typeString);
+        let length = 0;
+        payloadParts.forEach((part) => {
+          length += part instanceof Blob ? part.size : part.byteLength;
+        });
+        return [typeBytes, u32le(length), ...payloadParts];
+      }
+
+      async function buildDaff() {
+        const parsedStages = Object.values(stages).map((stage) => ({
+          label: stage.labelEl.value.trim(),
+          start: parseTimeInput(stage.startEl.value),
+          thumbFile: stage.thumbFile
+        })).sort((a, b) => a.start - b.start);
+
+        const meta = {
+          title: titleInput.value.trim() || audioFile.name,
+          artist: artistInput.value.trim(),
+          album: albumInput.value.trim(),
+          audioMime: audioFile.type || 'audio/mpeg',
+          createdWith: 'DAFF Converter (browser)',
+          createdAt: new Date().toISOString()
+        };
+        if (audioDuration) meta.duration = Math.round(audioDuration * 1000) / 1000;
+
+        const stagesJson = parsedStages.map((stage, index) => ({
+          id: 'stage' + index,
+          label: stage.label,
+          startTime: stage.start,
+          endTime: index + 1 < parsedStages.length ? parsedStages[index + 1].start : null,
+          thumbnailId: 'thumb' + index
+        }));
+
+        const headerParts = [
+          new TextEncoder().encode('DAFF'),
+          new Uint8Array([1]),
+          new Uint8Array([0, 0, 0]),
+          u32le(2 + parsedStages.length + 1)
+        ];
+        const metaParts = chunkParts('META', [new TextEncoder().encode(JSON.stringify(meta))]);
+        const stageParts = chunkParts('STAG', [new TextEncoder().encode(JSON.stringify(stagesJson))]);
+        let thumbnailParts = [];
+
+        parsedStages.forEach((stage, index) => {
+          const idBytes = new TextEncoder().encode('thumb' + index);
+          const mimeBytes = new TextEncoder().encode(stage.thumbFile.type || 'image/jpeg');
+          thumbnailParts = thumbnailParts.concat(chunkParts('THMB', [
+            new Uint8Array([idBytes.length]), idBytes,
+            new Uint8Array([mimeBytes.length]), mimeBytes,
+            stage.thumbFile
+          ]));
+        });
+
+        const audioParts = chunkParts('AUDI', [audioFile]);
+        const blob = new Blob([...headerParts, ...metaParts, ...stageParts, ...thumbnailParts, ...audioParts], {
+          type: 'application/octet-stream'
+        });
+        return {
+          blob,
+          meta
+        };
+      }
+
+      async function saveToLibrary() {
+        const parsedStages = Object.values(stages).map((stage) => ({
+          label: stage.labelEl.value.trim(),
+          start: parseTimeInput(stage.startEl.value),
+          thumbFile: stage.thumbFile
+        })).sort((a, b) => a.start - b.start);
+        const { blob, meta } = await buildDaff();
+        const duration = audioDuration || meta.duration;
+        if (!duration) throw new Error('audio duration is required before saving');
+        const form = new FormData();
+        form.append('daff_file', blob, (meta.title || 'output') + '.daff');
+        form.append('title', meta.title);
+        form.append('album_title', meta.album || 'DAFF collection');
+        form.append('artist_name', meta.artist || 'Unknown artist');
+        form.append('duration_ms', String(Math.round(duration * 1000)));
+        const chapterPayload = parsedStages.map((stage, index) => ({
+          chapter_number: index + 1,
+          chapter_title: stage.label,
+          start_ms: Math.round(stage.start * 1000),
+          end_ms: Math.round((index + 1 < parsedStages.length ? parsedStages[index + 1].start : duration) * 1000),
+          thumbnail: 'thumbnail_' + index
+        }));
+        form.append('chapters', JSON.stringify(chapterPayload));
+        parsedStages.forEach((stage, index) => form.append('thumbnail_' + index, stage.thumbFile, stage.thumbFile.name));
+        const response = await fetch('/api/daffs', { method: 'POST', body: form });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'library upload failed');
+        return result;
+      }
+
+      btnLibrary.addEventListener('click', async () => {
+        btnLibrary.disabled = true;
+        buildMsg.textContent = 'saving to library…';
+        buildMsg.className = 'msg';
+        try {
+          const result = await saveToLibrary();
+          buildMsg.textContent = 'saved to library — DAFF #' + result.daff_id;
+          buildMsg.classList.add('ok');
+        } catch (error) {
+          buildMsg.textContent = 'save failed — ' + error.message;
+          buildMsg.classList.add('err');
+        }
+        updateBuildState();
+      });
+
+      btnBuild.addEventListener('click', async () => {
+        btnBuild.disabled = true;
+        buildMsg.textContent = 'building…';
+        buildMsg.className = 'msg';
+        try {
+          const {
+            blob,
+            meta
+          } = await buildDaff();
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          const safeName = (meta.title || 'output').replace(/[^a-z0-9_\- ]/gi, '').trim() || 'output';
+          link.href = url;
+          link.download = safeName + '.daff';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          buildMsg.textContent = `done — ${humanSize(blob.size)} written`;
+          buildMsg.classList.add('ok');
+        } catch (error) {
+          buildMsg.textContent = 'build failed — ' + error.message;
+          buildMsg.classList.add('err');
+        }
+        updateBuildState();
+      });
+
+      addStage();
+      updateBuildState();
+    }());
+
+  </script>
+
+
+
+
+
+</body></html>
