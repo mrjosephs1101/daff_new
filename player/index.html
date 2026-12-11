@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="pageTitle">DAFF Player</title>
+  <link id="dynamicFavicon" rel="icon" type="image/png" href="data:,">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .deck {
+      width: 100%;
+      max-width: 640px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .deck-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding: 2px 4px 16px;
+      border-bottom: 1px solid var(--color-border);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      font-family: var(--font-heading);
+      font-size: 26px;
+      letter-spacing: 1px;
+      color: var(--color-primary);
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: var(--color-muted);
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--color-muted);
+      text-align: right;
+    }
+
+    .screen-wrap {
+      background: var(--color-bezel);
+      border-radius: calc(var(--radius) / 1.5);
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    .screen {
+      position: relative;
+      background: var(--color-surface-strong);
+      border-radius: calc(var(--radius) / 3);
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(.85) contrast(1.05) brightness(.92) sepia(.12);
+      transition: opacity .4s ease;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .18) 0, rgba(0, 0, 0, .18) 1px, transparent 1px, transparent 3px);
+      pointer-events: none;
+      mix-blend-mode: multiply;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 60px 18px rgba(0, 0, 0, .55);
+      pointer-events: none;
+    }
+
+    .placeholder {
+      font-family: var(--font-heading);
+      font-size: 20px;
+      color: var(--color-primary-dim);
+      text-align: center;
+      padding: 0 20px;
+    }
+
+    .stage-tag {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      font-family: var(--font-heading);
+      font-size: 18px;
+      color: var(--color-primary);
+      background: rgba(0, 0, 0, .45);
+      padding: 1px 8px;
+      border-radius: calc(var(--radius) / 5);
+    }
+
+    .visualizer {
+      height: 76px;
+      margin: -2px 0 14px;
+      overflow: hidden;
+      border: 1px solid var(--color-border);
+      border-radius: calc(var(--radius) / 1.5);
+      background: #080808;
+    }
+
+    .visualizer canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dropzone {
+      border: 1px dashed var(--color-border);
+      border-radius: calc(var(--radius) / 1.5);
+      padding: 34px 16px;
+      text-align: center;
+      color: var(--color-muted);
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: border-color .15s ease, color .15s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag {
+      border-color: var(--color-primary-dim);
+      color: var(--color-text);
+    }
+
+    .dropzone strong {
+      color: var(--color-primary);
+      font-weight: 500;
+    }
+
+    .dropzone input {
+      display: none;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+
+    .titles {
+      min-width: 0;
+    }
+
+    .title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .artist {
+      font-size: 12px;
+      color: var(--color-muted);
+      margin-top: 2px;
+    }
+
+    .rec {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--color-muted);
+      flex-shrink: 0;
+    }
+
+    .rec .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--color-accent-red);
+    }
+
+    .rec.playing .dot {
+      animation: blink 1.2s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: .25;
+      }
+    }
+
+    /* Modern audio progress bar */
+
+	.scrub-row {
+	  display: flex;
+	  align-items: center;
+	  gap: 12px;
+	  font-size: 11px;
+	  color: var(--color-muted);
+	  margin: 18px 0 20px;
+	}
+	
+	.time-label {
+	  font-family: var(--font-tech);
+	  font-size: 11px;
+	  font-variant-numeric: tabular-nums;
+	  min-width: 34px;
+	}
+	
+	.seek-wrap {
+	  position: relative;
+	  flex: 1;
+	  min-width: 0;
+	  height: 22px;
+	  display: flex;
+	  align-items: center;
+	}
+	
+	/* The actual progress track */
+	
+	input[type="range"] {
+	  --progress: 0%;
+	
+	  appearance: none;
+	  -webkit-appearance: none;
+	
+	  position: relative;
+	  z-index: 1;
+	
+	  width: 100%;
+	  height: 14px;
+	  margin: 0;
+	  padding: 0;
+	
+	  border: none;
+	  outline: none;
+	  border-radius: 999px;
+	
+	  background: linear-gradient(
+	    to right,
+	    #ff3b5c 0%,
+	    #e83eaa var(--progress),
+	    #35d07f var(--progress),
+	    #22d3ee 100%
+	  );
+	
+	  cursor: pointer;
+	  overflow: visible;
+	}
+	
+	/* WebKit track */
+	
+	input[type="range"]::-webkit-slider-runnable-track {
+	  height: 14px;
+	  border-radius: 999px;
+	  background: transparent;
+	}
+	
+	/* Firefox track */
+	
+	input[type="range"]::-moz-range-track {
+	  height: 14px;
+	  border-radius: 999px;
+	  background: transparent;
+	}
+	
+	/* Keep the input's full gradient visible in Firefox too. */
+	
+	input[type="range"]::-moz-range-progress {
+	  height: 14px;
+	  border-radius: 999px;
+	  background: transparent;
+	}
+	
+	/* Internal slider knob */
+	
+	input[type="range"]::-webkit-slider-thumb {
+	  appearance: none;
+	  -webkit-appearance: none;
+	
+	  width: 8px;
+	  height: 8px;
+	
+	  margin-top: 3px;
+	
+	  border: 0;
+	  border-radius: 50%;
+	
+	  background: #ffffff;
+	
+	  box-shadow:
+	    0 0 0 2px rgba(255, 255, 255, 0.18),
+	    0 1px 5px rgba(0, 0, 0, 0.6);
+	
+	  cursor: grab;
+	}
+	
+	input[type="range"]::-moz-range-thumb {
+	  width: 8px;
+	  height: 8px;
+	
+	  border: 0;
+	  border-radius: 50%;
+	
+	  background: #ffffff;
+	
+	  box-shadow:
+	    0 0 0 2px rgba(255, 255, 255, 0.18),
+	    0 1px 5px rgba(0, 0, 0, 0.6);
+	
+	  cursor: grab;
+	}
+	
+	input[type="range"]:active::-webkit-slider-thumb {
+	  cursor: grabbing;
+	  transform: scale(1.15);
+	}
+	
+	input[type="range"]:active::-moz-range-thumb {
+	  cursor: grabbing;
+	  transform: scale(1.15);
+	}
+	
+	input[type="range"]:disabled {
+	  opacity: 0.35;
+	  cursor: default;
+	}
+	
+	/* Chapter separators */
+	
+	.chapter-markers {
+	  position: absolute;
+	  /* Align chapter dividers with the slider's thumb-center endpoints. */
+	  inset: 4px;
+	  z-index: 2;
+	  pointer-events: none;
+	}
+	
+	.chapter-marker {
+	  position: absolute;
+	  top: 50%;
+	
+	  width: 2px;
+	  height: 10px;
+	
+	  padding: 0;
+	  border: 0;
+	  border-radius: 999px;
+	
+	  /* Subtle, narrow dividers split chapters without hiding the gradient. */
+	  background: rgba(0, 0, 0, .55);
+	  box-shadow: 0 0 0 1px rgba(0, 0, 0, .25);
+	  opacity: .9;
+	
+	  transform: translate(-50%, -50%);
+	  pointer-events: auto;
+	  cursor: pointer;
+	
+	  transition: opacity 150ms ease, background 150ms ease;
+	}
+	
+	.chapter-marker:hover {
+	  opacity: 1;
+	  background: rgba(255, 255, 255, .75);
+	}
+	
+	/* Disabled marker appearance */
+	
+	.chapter-markers:empty {
+	  display: none;
+	}
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .transport button {
+      background: var(--color-tape);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+      width: 46px;
+      height: 36px;
+      border-radius: calc(var(--radius) / 2);
+      cursor: pointer;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform .06s ease, background .1s ease;
+    }
+
+    .transport button:hover {
+      background: var(--color-primary-dim);
+    }
+
+    .transport button:active {
+      transform: scale(.94);
+    }
+
+    .transport button.play {
+      width: 58px;
+      height: 42px;
+      background: var(--color-primary-dim);
+    }
+
+    .transport button:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+
+    .player-content { min-width: 0; }
+    .chapter-panel { margin-top: 14px; }
+    .chapter-panel .stages-label { margin-top: 0; }
+    .fullscreen-btn, .pip-btn {
+      flex: 0 0 auto;
+      width: auto !important;
+      min-width: 42px;
+      height: 36px !important;
+      padding: 0 10px;
+      font-size: 11px !important;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pip-window { width: 100%; height: 100%; margin: 0; color: #eee; background: #101010; font: 12px Manrope, sans-serif; overflow: hidden; }
+    .pip-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55); }
+    .pip-shade { position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgba(0,0,0,.25) 45%, #080808 100%); }
+    .pip-info { position: absolute; left: 12px; right: 12px; bottom: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 1; transition: opacity .25s; }
+    .pip-controls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; opacity: 1; transition: opacity .25s; }
+    .pip-window.pip-idle .pip-controls, .pip-window.pip-idle .pip-info { opacity: 0; }
+    .pip-window:hover .pip-controls, .pip-window:hover .pip-info, .pip-window:focus-within .pip-controls, .pip-window:focus-within .pip-info { opacity: 1; }
+    .pip-controls button { min-width: 34px; height: 30px; color: white; cursor: pointer; }
+    .pip-controls input { min-width: 40px; flex: 1; }
+    .pip-title { font-size: 13px; font-weight: 700; }
+    .pip-time { font: 10px Quantico, sans-serif; color: #ddd; }
+
+    @media (display-mode: fullscreen) {
+      .deck:fullscreen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); grid-template-rows: auto minmax(0, 1fr); gap: 14px; width: 100vw; max-width: none; height: 100vh; padding: 18px; overflow: auto; border-radius: 0; }
+      .deck:fullscreen .deck-header { grid-column: 1 / -1; margin: 0; }
+      .deck:fullscreen .player-content { grid-column: 1; grid-row: 2; min-height: 0; display: flex; flex-direction: column; }
+      .deck:fullscreen .chapter-panel { grid-column: 2; grid-row: 2; margin: 0; min-height: 0; display: flex; flex-direction: column; }
+      .deck:fullscreen .chapter-panel .stages { flex: 1; max-height: none; }
+      .deck:fullscreen .screen-wrap { flex: 1; min-height: 0; display: flex; margin-bottom: 10px; }
+      .deck:fullscreen .screen { width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; }
+      .deck:fullscreen .screen img { object-fit: contain; }
+      .deck:fullscreen .visualizer { flex: 0 0 58px; margin: 0 0 10px; }
+      .deck:fullscreen .dropzone { display: none; }
+      .deck:fullscreen .meta-row { margin-bottom: 4px; }
+      .deck:fullscreen .scrub-row { margin: 8px 0; }
+      .deck:fullscreen .transport { margin-bottom: 0; }
+    }
+    @media (max-width: 700px) {
+      .deck:fullscreen { grid-template-columns: minmax(0, 1fr) 190px; padding: 10px; gap: 8px; }
+    }
+    @media (max-width: 520px) {
+      .deck:fullscreen { display: flex; flex-direction: column; }
+      .deck:fullscreen .player-content { min-height: 58vh; }
+      .deck:fullscreen .chapter-panel { min-height: 150px; }
+    }
+
+    .stages-label {
+      font-size: 11px;
+      color: var(--color-muted);
+      letter-spacing: .5px;
+      margin: 0 0 6px 2px;
+    }
+
+    .stages {
+      border-top: 1px solid var(--color-border);
+      max-height: 168px;
+      overflow-y: auto;
+    }
+
+    .stage-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--color-border);
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+
+    .stage-row:hover {
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .stage-row.active {
+      color: var(--color-primary);
+    }
+
+    .stage-row .idx {
+      color: var(--color-muted);
+      width: 18px;
+      flex-shrink: 0;
+    }
+
+    .stage-row.active .idx {
+      color: var(--color-primary);
+    }
+
+    .stage-row .label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stage-row .time {
+      color: var(--color-muted);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .error {
+      font-size: 12px;
+      color: var(--color-accent-red);
+      margin: -4px 0 14px 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 16px 10px;
+      }
+
+      .deck {
+        padding: 16px;
+      }
+
+      .deck-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .status {
+        text-align: left;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+  <main class="deck">
+    <h1 class="sr-only">DAFF player — plays .daff dynamic audio files with per-stage cover art and chapters</h1>
+    <header class="deck-header">
+      <a class="brand" href="/">DAFF <span>// dynamic audio player</span></a>
+      <div class="status" id="statusText">no file loaded</div>
+    </header>
+    <div class="player-content">
+    <div class="screen-wrap">
+      <div class="screen" id="screen">
+        <div class="placeholder" id="placeholder">insert .daff file<br>below to begin</div><img id="thumbImg" style="display:none" alt="Current stage artwork">
+        <div class="stage-tag" id="stageTag" style="display:none"></div>
+        <div class="scanlines"></div>
+        <div class="vignette"></div>
+      </div>
+    </div>
+    <div class="visualizer" aria-label="Audio visualizer">
+      <canvas id="visualizerCanvas" role="img" aria-label="Rainbow audio spectrum visualizer"></canvas>
+    </div>
+    <div class="dropzone" id="dropzone"><strong>Choose a .daff file</strong> or drag one here<input type="file" id="fileInput" accept=".daff"></div>
+    <div class="error" id="errorText" style="display:none"></div>
+    <div class="meta-row">
+      <div class="titles">
+        <div class="title" id="titleText">—</div>
+        <div class="artist" id="artistText">—</div>
+      </div>
+      <div class="rec" id="recIndicator"><span class="dot"></span><span>STOP</span></div>
+    </div>
+    <div class="scrub-row">
+  		<span id="curTime" class="time-label">0:00</span>
+
+  		<div class="seek-wrap" id="seekWrap">
+    		<div class="chapter-markers" id="chapterMarkers"></div>
+    		<input type="range" id="seek" min="0" max="1000" value="0" disabled aria-label="Audio progress">
+  		</div>
+
+  		<span id="totalTime" class="time-label">0:00</span>
+	</div>
+    <div class="transport"><button id="btnPrev" title="Previous stage" disabled>|&lt;</button><button id="btnPlay" class="play" title="Play/Pause" disabled>▶</button><button id="btnNext" title="Next stage" disabled>&gt;|</button><button id="btnFullscreen" class="fullscreen-btn" title="Toggle fullscreen" aria-label="Toggle fullscreen">⛶ Fullscreen</button><button id="btnPip" class="pip-btn" title="Picture in picture" aria-label="Picture in picture">PiP</button></div>
+    </div>
+    <aside class="chapter-panel">
+      <div class="stages-label">STAGES / CHAPTERS</div>
+      <div class="stages" id="stages"></div>
+    </aside>
+    <audio id="audio" preload="metadata"></audio>
+  </main>
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const dynamicFavicon = $('dynamicFavicon');
+
+      function setFavicon(url) {
+        if (!dynamicFavicon) return;
+
+        dynamicFavicon.href = url || 'data:,';
+      }
+
+      const dropzone = $('dropzone'),
+        fileInput = $('fileInput'),
+        audio = $('audio'),
+        thumbImg = $('thumbImg'),
+        placeholder = $('placeholder'),
+        stageTag = $('stageTag'),
+        titleText = $('titleText'),
+        artistText = $('artistText'),
+        statusText = $('statusText'),
+        errorText = $('errorText'),
+        seek = $('seek'),
+        curTime = $('curTime'),
+        totalTime = $('totalTime'),
+        btnPlay = $('btnPlay'),
+        btnPrev = $('btnPrev'),
+        btnNext = $('btnNext'),
+        stagesEl = $('stages'),
+        recIndicator = $('recIndicator'),
+        chapterMarkers = $('chapterMarkers'),
+        visualizerCanvas = $('visualizerCanvas'),
+        btnFullscreen = $('btnFullscreen'),
+        btnPip = $('btnPip'),
+        deck = document.querySelector('.deck');
+      let daff = null,
+        audioUrl = null,
+        currentStageIndex = -1,
+        seeking = false,
+        audioContext = null,
+        analyser = null,
+        frequencyData = null,
+        visualizerStarted = false,
+        pipWindow = null,
+        pipFadeTimer = null;
+
+      function drawVisualizer() {
+        const canvas = visualizerCanvas;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const width = Math.max(1, Math.floor(rect.width * dpr));
+        const height = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, width, height);
+        if (analyser && frequencyData) analyser.getByteFrequencyData(frequencyData);
+
+        const bars = 64;
+        const gap = Math.max(2, width * 0.006);
+        const barWidth = (width - gap * (bars - 1)) / bars;
+        const center = height / 2;
+        const active = !audio.paused && !audio.ended;
+        for (let i = 0; i < bars; i++) {
+          const bin = frequencyData ? frequencyData[Math.floor(i * frequencyData.length / bars)] / 255 : 0;
+          const idlePulse = 0.025 + Math.sin(Date.now() / 650 + i * 0.22) * 0.012;
+          const amplitude = Math.max(active ? 0.045 : 0.012, bin * 0.85, idlePulse);
+          const barHeight = Math.max(2, amplitude * height * 0.82);
+          const x = i * (barWidth + gap);
+          const hue = (i / bars * 300 + 190) % 360;
+          ctx.save();
+          ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+          ctx.shadowBlur = 12 * dpr;
+          ctx.fillStyle = `hsl(${hue}, 100%, 62%)`;
+          ctx.fillRect(x, center - barHeight / 2, barWidth, barHeight);
+          ctx.restore();
+        }
+        requestAnimationFrame(drawVisualizer);
+      }
+
+      function startVisualizer() {
+        if (!visualizerStarted) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          try {
+            audioContext = new AudioContextClass();
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 256;
+            frequencyData = new Uint8Array(analyser.frequencyBinCount);
+            const source = audioContext.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+            visualizerStarted = true;
+            drawVisualizer();
+          } catch (err) {
+            audioContext = analyser = frequencyData = null;
+          }
+        }
+        if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+      }
+      const fmtTime = (s) => {
+        if (!isFinite(s) || s < 0) s = 0;
+        return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+      };
+      const showError = (msg) => {
+        errorText.textContent = msg;
+        errorText.style.display = msg ? 'block' : 'none';
+      };
+      const readText = (view, offset, len) => new TextDecoder().decode(new Uint8Array(view.buffer, view.byteOffset + offset, len));
+
+      function parseDaffBuffer(buf) {
+        const view = new DataView(buf);
+        if (readText(view, 0, 4) !== 'DAFF') throw new Error('not a DAFF file (bad magic header)');
+        const version = view.getUint8(4);
+        if (version > 1) throw new Error('this DAFF version is newer than this player supports');
+        const count = view.getUint32(8, true);
+        let offset = 12,
+          meta = {},
+          stages = [],
+          thumbnails = {},
+          audioBytes = null,
+          audioMime = 'audio/mpeg';
+        for (let i = 0; i < count; i++) {
+          const type = readText(view, offset, 4),
+            length = view.getUint32(offset + 4, true),
+            start = offset + 8;
+          if (type === 'META') meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, start, length)));
+          if (type === 'STAG') stages = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, start, length)));
+          if (type === 'THMB') {
+            const idLen = view.getUint8(start),
+              id = readText(view, start + 1, idLen),
+              mimePos = start + 1 + idLen,
+              mimeLen = view.getUint8(mimePos),
+              mime = readText(view, mimePos + 1, mimeLen),
+              imageStart = mimePos + 1 + mimeLen;
+            thumbnails[id] = {
+              mime,
+              bytes: new Uint8Array(buf, imageStart, length - imageStart + start)
+            };
+          }
+          if (type === 'AUDI') audioBytes = new Uint8Array(buf, start, length);
+          offset = start + length;
+        }
+        if (meta.audioMime) audioMime = meta.audioMime;
+        if (!audioBytes) throw new Error('DAFF file has no audio chunk');
+        return {
+          meta,
+          stages,
+          thumbnails,
+          audioBytes,
+          audioMime
+        };
+      }
+
+      function setDocumentTitle(trackTitle) {
+        const albumTitle = daff && daff.meta && typeof daff.meta.album === 'string' ? daff.meta.album.trim() : '';
+        const currentTitle = String(trackTitle || (daff && daff.meta && daff.meta.title) || '').trim();
+        document.title = [albumTitle, currentTitle, 'DAFF Player'].filter(Boolean).join(' - ');
+      }
+
+      function resetPlayer() {
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audio.pause();
+        audio.removeAttribute('src');
+        thumbImg.style.display = 'none';
+        placeholder.style.display = 'block';
+        stageTag.style.display = 'none';
+        stagesEl.innerHTML = '';
+        titleText.textContent = '—';
+        document.title = 'DAFF Player';
+        setFavicon(null);
+        artistText.textContent = '—';
+        statusText.textContent = 'no file loaded';
+        curTime.textContent = '0:00';
+        totalTime.textContent = '0:00';
+        seek.value = 0;
+        seek.disabled = true;
+        btnPlay.disabled = true;
+        btnPrev.disabled = true;
+        btnNext.disabled = true;
+        currentStageIndex = -1;
+        setPlayingIcon(false);
+        chapterMarkers.innerHTML = '';
+		updateProgress(0);
+      }
+
+      function loadDaffFile(file) {
+        showError('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            setupPlayer(parseDaffBuffer(e.target.result), file.name);
+          } catch (err) {
+            resetPlayer();
+            showError('could not read this file — ' + err.message);
+          }
+        };
+        reader.onerror = () => showError('failed to read the file from disk');
+        reader.readAsArrayBuffer(file);
+      }
+
+      function setupPlayer(parsed, filename) {
+        resetPlayer();
+        daff = parsed;
+        audioUrl = URL.createObjectURL(new Blob([parsed.audioBytes], {
+          type: parsed.audioMime
+        }));
+        audio.src = audioUrl;
+        daff.thumbUrls = {};
+        Object.keys(parsed.thumbnails).forEach((id) => {
+          const t = parsed.thumbnails[id];
+          daff.thumbUrls[id] = URL.createObjectURL(new Blob([t.bytes], {
+            type: t.mime
+          }));
+        });
+        titleText.textContent = parsed.meta.title || filename;
+        setDocumentTitle(parsed.meta.title || filename);
+        artistText.textContent = [parsed.meta.artist, parsed.meta.album].filter(Boolean).join(' — ') || 'unknown artist';
+        statusText.textContent = parsed.stages.length + ' stage' + (parsed.stages.length === 1 ? '' : 's') + ' loaded';
+        placeholder.style.display = 'none';
+        seek.disabled = false;
+        btnPlay.disabled = false;
+        btnPrev.disabled = false;
+        btnNext.disabled = false;
+        renderStageList();
+        applyStageForTime(0);
+      }
+
+      function renderStageList() {
+        stagesEl.innerHTML = '';
+        daff.stages.forEach((stage, i) => {
+          const row = document.createElement('div');
+          row.className = 'stage-row';
+          row.innerHTML = '<span class="idx">' + String(i + 1).padStart(2, '0') + '</span><span class="label"></span><span class="time">' + fmtTime(stage.startTime) + (stage.endTime == null ? '' : ' – ' + fmtTime(stage.endTime)) + '</span>';
+          row.querySelector('.label').textContent = stage.label || 'untitled stage';
+          row.onclick = () => {
+            seekToTime(stage.startTime + .05);
+            audio.play();
+          };
+          stagesEl.appendChild(row);
+        });
+      }
+      
+      function updateProgress(value) {
+	    const progress = Math.max(0, Math.min(100, value));
+	    seek.style.setProperty('--progress', progress + '%');
+	  }
+	  
+	  function renderChapterMarkers() {
+	    chapterMarkers.innerHTML = '';
+	  
+	    if (!daff || !audio.duration || !isFinite(audio.duration)) {
+	      return;
+	    }
+	  
+	    daff.stages.forEach((stage, i) => {
+	      // The first chapter starts at the beginning,
+	      // so it does not need a separator.
+	      if (i === 0) return;
+	  
+	      const marker = document.createElement('button');
+	  
+	      marker.type = 'button';
+	      marker.className = 'chapter-marker';
+	  
+	      const position = (stage.startTime / audio.duration) * 100;
+	  
+	      marker.style.left = position + '%';
+	      marker.title = stage.label || 'Chapter ' + (i + 1);
+	      marker.setAttribute(
+	        'aria-label',
+	        'Jump to chapter ' + (i + 1) + ': ' + (stage.label || 'Untitled')
+	      );
+	  
+	      marker.onclick = (event) => {
+	        event.stopPropagation();
+	        seekToTime(stage.startTime + 0.05);
+	        audio.play();
+	      };
+	  
+	      chapterMarkers.appendChild(marker);
+	    });
+	  }
+
+      function stageIndexForTime(t) {
+        for (let i = 0; i < daff.stages.length; i++) {
+          const end = daff.stages[i].endTime == null ? Infinity : daff.stages[i].endTime;
+          if (t >= daff.stages[i].startTime && t < end) return i;
+        }
+        return daff.stages.length ? daff.stages.length - 1 : -1;
+      }
+
+      function applyStageForTime(t) {
+	    if (!daff || !daff.stages.length) return;
+	  
+	    const idx = stageIndexForTime(t);
+	    if (idx < 0) return;
+	  
+	    if (idx === currentStageIndex) return;
+	  
+	    currentStageIndex = idx;
+	  
+	    const stage = daff.stages[idx];
+	    const url = daff.thumbUrls[stage.thumbnailId];
+	  
+	    setDocumentTitle(stage.label || daff.meta.title);
+	  
+	    if (url) {
+	      thumbImg.src = url;
+	      thumbImg.style.display = 'block';
+	  
+	      // Update the browser tab icon to the current stage artwork.
+	      setFavicon(url);
+	    } else {
+	      thumbImg.style.display = 'none';
+	      setFavicon(null);
+	    }
+	  
+	    stageTag.textContent = stage.label || '';
+	    stageTag.style.display = 'block';
+	  
+	            [...stagesEl.children].forEach((row, i) =>
+          row.classList.toggle('active', i === idx)
+        );
+        syncPipOverlay();
+
+	  }
+
+      function syncPipOverlay() {
+        if (!pipWindow || pipWindow.closed) return;
+        const pip = pipWindow.document;
+        const image = pip.getElementById('pipArt');
+        const title = pip.getElementById('pipTitle');
+        const time = pip.getElementById('pipTime');
+        const range = pip.getElementById('pipSeek');
+        const play = pip.getElementById('pipPlay');
+        if (!image) return;
+        image.src = thumbImg.src || '';
+        title.textContent = titleText.textContent || 'DAFF Player';
+        time.textContent = fmtTime(audio.currentTime) + ' / ' + fmtTime(audio.duration);
+        range.value = audio.duration ? Math.round(audio.currentTime / audio.duration * 1000) : 0;
+        play.textContent = audio.paused ? '▶' : '❚❚';
+      }
+
+      async function openPictureInPicture() {
+        if (!('documentPictureInPicture' in window)) return;
+        if (pipWindow && !pipWindow.closed) {
+          pipWindow.close();
+          return;
+        }
+        try {
+          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 360, height: 260 });
+          pipWindow.document.head.innerHTML = '<meta name="viewport" content="width=device-width,initial-scale=1"><title>DAFF Picture in Picture</title><style>html,body{width:100%;height:100%;margin:0;background:#101010}*{box-sizing:border-box}body{font:12px Manrope,Arial,sans-serif;color:#fff}.pip-window{position:relative;width:100%;height:100%;overflow:hidden;background:#101010}.pip-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.58)}.pip-shade{position:absolute;inset:0;background:linear-gradient(transparent 15%,rgba(0,0,0,.18) 43%,#080808 100%)}.pip-info{position:absolute;left:12px;right:12px;bottom:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .25s}.pip-title{font-weight:700;font-size:13px}.pip-controls{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;transition:opacity .25s}.pip-controls button{height:30px;min-width:34px;border:1px solid #aaa;border-radius:5px;color:white;background:linear-gradient(#888,#333);box-shadow:inset 0 1px #fff5,0 2px 4px #000;cursor:pointer}.pip-controls input{min-width:35px;flex:1;accent-color:#ddd}.pip-time{font:10px monospace;color:#ddd}.pip-idle .pip-controls,.pip-idle .pip-info{opacity:0}.pip-window:hover .pip-controls,.pip-window:hover .pip-info,.pip-window:focus-within .pip-controls,.pip-window:focus-within .pip-info{opacity:1}</style>';
+          pipWindow.document.body.innerHTML = '<main class="pip-window" id="pipRoot"><img class="pip-art" id="pipArt" alt="Current cover artwork"><div class="pip-shade"></div><div class="pip-info"><div class="pip-title" id="pipTitle"></div><div class="pip-time" id="pipTime"></div></div><div class="pip-controls"><button id="pipPrev" title="Previous chapter">|&lt;</button><button id="pipPlay" title="Play or pause">▶</button><button id="pipNext" title="Next chapter">&gt;|</button><input id="pipSeek" type="range" min="0" max="1000" value="0" aria-label="Audio progress"></div></main>';
+          const pipDoc = pipWindow.document;
+          pipDoc.getElementById('pipPlay').onclick = () => audio.paused ? audio.play() : audio.pause();
+          pipDoc.getElementById('pipPrev').onclick = () => btnPrev.click();
+          pipDoc.getElementById('pipNext').onclick = () => btnNext.click();
+          pipDoc.getElementById('pipSeek').oninput = (event) => {
+            if (audio.duration) seekToTime(Number(event.target.value) / 1000 * audio.duration);
+          };
+          let pointerTimer;
+          const resetFade = () => {
+            pipDoc.getElementById('pipRoot').classList.remove('pip-idle');
+            clearTimeout(pointerTimer);
+            pointerTimer = setTimeout(() => pipDoc.getElementById('pipRoot')?.classList.add('pip-idle'), 2200);
+          };
+          pipDoc.addEventListener('mousemove', resetFade);
+          pipDoc.addEventListener('keydown', resetFade);
+          pipWindow.addEventListener('pagehide', () => { pipWindow = null; clearTimeout(pointerTimer); });
+          syncPipOverlay();
+          resetFade();
+        } catch (err) {
+          pipWindow = null;
+          showError('picture in picture could not be opened in this browser');
+        }
+      }
+
+      function seekToTime(t) {
+        audio.currentTime = Math.max(0, Math.min(t, audio.duration || t));
+        applyStageForTime(audio.currentTime);
+      }
+
+      function setPlayingIcon(playing) {
+        btnPlay.textContent = playing ? '❚❚' : '▶';
+        recIndicator.classList.toggle('playing', playing);
+        recIndicator.querySelector('span:last-child').textContent = playing ? 'PLAY' : 'STOP';
+      }
+      btnPlay.onclick = () => audio.paused ? audio.play() : audio.pause();
+      btnFullscreen.onclick = async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await deck.requestFullscreen();
+        } catch (err) {
+          showError('fullscreen is unavailable in this browser');
+        }
+      };
+      btnPip.onclick = openPictureInPicture;
+      btnPip.disabled = !('documentPictureInPicture' in window);
+      document.addEventListener('fullscreenchange', () => {
+        const active = document.fullscreenElement === deck;
+        btnFullscreen.textContent = active ? '⛶' : '⛶';
+        btnFullscreen.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
+      });
+      btnNext.onclick = () => {
+        const next = daff && daff.stages[currentStageIndex + 1];
+        if (next) seekToTime(next.startTime + .05);
+      };
+      btnPrev.onclick = () => {
+        if (!daff || currentStageIndex < 0) return;
+        const stage = daff.stages[currentStageIndex];
+        seekToTime(audio.currentTime - stage.startTime > 2 ? stage.startTime + .05 : (daff.stages[currentStageIndex - 1]?.startTime + .05 || 0));
+      };
+      audio.onplay = () => {
+        setPlayingIcon(true);
+        startVisualizer();
+      };
+      audio.onpause = () => { setPlayingIcon(false); syncPipOverlay(); };
+      audio.onended = () => { setPlayingIcon(false); syncPipOverlay(); };
+      audio.onloadedmetadata = () => {
+	    totalTime.textContent = fmtTime(audio.duration);
+	    renderChapterMarkers();
+	    updateProgress(0);
+        syncPipOverlay();
+	  };
+      audio.ontimeupdate = () => {
+	    if (seeking) return;
+	  
+	    curTime.textContent = fmtTime(audio.currentTime);
+	  
+	    if (audio.duration) {
+	      const progress = audio.currentTime / audio.duration * 100;
+	  
+	      seek.value = Math.round(progress * 10);
+	      updateProgress(progress);
+	    }
+	  
+	    applyStageForTime(audio.currentTime);
+        syncPipOverlay();
+	  };
+      seek.oninput = () => {
+	    seeking = true;
+	  
+	    if (audio.duration) {
+	      const progress = Number(seek.value) / 1000;
+	      const previewTime = progress * audio.duration;
+	  
+	      curTime.textContent = fmtTime(previewTime);
+	      updateProgress(progress * 100);
+	    }
+	  };
+      seek.onchange = () => {
+        if (audio.duration) seekToTime(seek.value / 1000 * audio.duration);
+        seeking = false;
+      };
+      dropzone.onclick = () => fileInput.click();
+      fileInput.onchange = () => fileInput.files[0] && loadDaffFile(fileInput.files[0]);
+      ['dragenter', 'dragover'].forEach((event) => dropzone.addEventListener(event, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('drag');
+      }));
+      ['dragleave', 'drop'].forEach((event) => dropzone.addEventListener(event, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('drag');
+      }));
+      dropzone.ondrop = (e) => e.dataTransfer.files[0] && loadDaffFile(e.dataTransfer.files[0]);
+      resetPlayer();
+    })();
+    
+
+  </script>
+</body>
+
+</html>
