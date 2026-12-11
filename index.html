@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DAFF - Dynamic Audio File Format</title>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body>
+  <main class="mx-auto min-h-screen w-full max-w-6xl px-5 py-5 sm:px-8 lg:px-10">
+    <nav class="flex items-center justify-between border-b border-[var(--color-border)] pb-5">
+      <a href="/" class="font-[var(--font-heading)] text-3xl tracking-widest text-[var(--color-primary)]">DAFF<span class="text-[var(--color-muted)]">/01</span></a>
+      <div class="hidden items-center gap-7 text-xs uppercase tracking-wider text-[var(--color-muted)] sm:flex">
+        <a href="#format" class="transition hover:text-[var(--color-primary)]">The format</a>
+        <a href="#features" class="transition hover:text-[var(--color-primary)]">Features</a>
+        <a href="/daff2" class="transition hover:text-[var(--color-primary)]">Go to DAFF2 ↗</a>
+      </div>
+    </nav>
+
+    <section class="grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-[1.05fr_.95fr] lg:gap-16">
+      <div>
+        <p class="mb-6 text-xs uppercase tracking-[0.28em] text-[var(--color-muted)]">A new container for sound</p>
+        <h1 class="max-w-3xl font-[var(--font-heading)] text-6xl leading-[.86] tracking-wide text-[var(--color-primary)] sm:text-9xl">AUDIO<br><span class="text-[var(--color-text)]">WITH A</span><br>POINT OF VIEW.</h1>
+        <p class="mt-8 max-w-xl text-sm leading-7 text-[var(--color-muted)] sm:text-base">DAFF is dynamic audio. Add chapters, jump anywhere, and let every moment carry its own thumbnail. It is everything an MP3 forgot to be.</p>
+        <div class="mt-9 flex flex-wrap gap-3">
+          <a href="/converter" class="rounded-[var(--radius)] border border-[var(--color-primary)] bg-[var(--color-primary)] px-5 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-primary-contrast)] transition hover:bg-transparent hover:text-[var(--color-primary)]">Make a DAFF →</a>
+          <a href="/player" class="rounded-[var(--radius)] border border-[var(--color-border)] px-5 py-3 text-xs uppercase tracking-wider text-[var(--color-text)] transition hover:border-[var(--color-primary-dim)] hover:text-[var(--color-primary)]">Open player</a>
+        </div>
+      </div>
+
+      <div class="preview-shell relative mx-auto w-full max-w-md">
+        <div class="absolute -inset-5 rounded-[var(--radius)] border border-dashed border-[var(--color-primary-dim)] opacity-40"></div>
+        <div class="preview-deck relative rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-card)]">
+          <div class="mb-4 flex items-baseline justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+            <div class="font-[var(--font-heading)] text-2xl tracking-wide text-[var(--color-primary)]">DAFF <span class="text-[var(--color-muted)]">// dynamic audio player</span></div>
+            <div class="text-right text-[10px] text-[var(--color-muted)]">4 stages loaded</div>
+          </div>
+          <div class="mb-3 rounded-[calc(var(--radius)/1.5)] bg-[var(--color-bezel)] p-2">
+            <div class="relative aspect-[4/3] overflow-hidden rounded-[calc(var(--radius)/3)] bg-[var(--color-surface-strong)]">
+              <div class="absolute inset-0 bg-[radial-gradient(circle_at_72%_25%,var(--color-primary)_0,transparent_22%),linear-gradient(135deg,var(--color-tape),var(--color-bezel)_68%)] opacity-90"></div>
+              <div class="absolute inset-0 opacity-30 [background:repeating-linear-gradient(to_bottom,rgba(0,0,0,.5)_0,rgba(0,0,0,.5)_1px,transparent_1px,transparent_3px)]"></div>
+              <div class="absolute inset-0 shadow-[inset_0_0_60px_18px_rgba(0,0,0,.55)]"></div>
+              <div class="absolute bottom-2 left-2 rounded-[calc(var(--radius)/5)] bg-black/45 px-2 py-0.5 font-[var(--font-heading)] text-lg text-[var(--color-primary)]">NIGHT DRIVE</div>
+            </div>
+          </div>
+          <div class="mb-3 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="truncate text-xs font-medium text-[var(--color-text)]">DAFF / 001</div>
+              <div class="mt-1 text-[10px] text-[var(--color-muted)]">dynamic audio collection</div>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5 text-[10px] text-[var(--color-muted)]"><span class="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-red)]"></span> PLAY</div>
+          </div>
+          <div class="mb-3 flex items-center gap-2 text-[10px] text-[var(--color-muted)]">
+            <span>0:00</span>
+            <div class="h-1 flex-1 rounded-full bg-[var(--color-border)]"><div class="h-1 w-2/5 rounded-full bg-[var(--color-primary)]"></div></div>
+            <span>04:27</span>
+          </div>
+          <div class="mb-4 flex items-center justify-center gap-2 sm:gap-3">
+            <span class="flex h-8 w-10 items-center justify-center rounded-[calc(var(--radius)/2)] border border-[var(--color-border)] bg-[var(--color-tape)] text-sm text-[var(--color-text)]">|&lt;</span>
+            <span class="flex h-10 w-14 items-center justify-center rounded-[calc(var(--radius)/2)] border border-[var(--color-border)] bg-[var(--color-primary-dim)] text-lg text-[var(--color-text)]">▶</span>
+            <span class="flex h-8 w-10 items-center justify-center rounded-[calc(var(--radius)/2)] border border-[var(--color-border)] bg-[var(--color-tape)] text-sm text-[var(--color-text)]">&gt;|</span>
+          </div>
+          <div class="mb-1 text-[10px] tracking-wider text-[var(--color-muted)]">STAGES / CHAPTERS</div>
+          <div class="border-t border-[var(--color-border)] text-[10px]">
+            <div class="flex items-center gap-2 border-b border-[var(--color-border)] px-1 py-2 text-[var(--color-primary)]"><span class="w-4">01</span><span class="flex-1 truncate">INTRO / ARRIVAL</span><span class="text-[var(--color-muted)]">0:00</span></div>
+            <div class="flex items-center gap-2 border-b border-[var(--color-border)] px-1 py-2"><span class="w-4 text-[var(--color-muted)]">02</span><span class="flex-1 truncate">NIGHT DRIVE</span><span class="text-[var(--color-muted)]">1:12</span></div>
+            <div class="flex items-center gap-2 px-1 py-2"><span class="w-4 text-[var(--color-muted)]">03</span><span class="flex-1 truncate">LAST LIGHT</span><span class="text-[var(--color-muted)]">3:08</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="format" class="border-y border-[var(--color-border)] py-6">
+      <div class="flex flex-col justify-between gap-3 text-xs uppercase tracking-widest text-[var(--color-muted)] sm:flex-row"><span>DAFF / Dynamic Audio File Format</span><span>Built for listeners who skip</span></div>
+    </section>
+
+    <section id="features" class="grid gap-px bg-[var(--color-border)] py-16 sm:grid-cols-3">
+      <article class="bg-[var(--color-bg)] p-7 sm:pr-10"><span class="font-[var(--font-heading)] text-5xl text-[var(--color-primary)]">01</span>
+        <h2 class="mt-7 font-[var(--font-heading)] text-3xl tracking-wide text-[var(--color-text)]">CHAPTERS, NOT TRACKS</h2>
+        <p class="mt-4 text-sm leading-6 text-[var(--color-muted)]">Mark the moments that matter. Jump to any point in a recording without losing the thread.</p>
+      </article>
+      <article class="bg-[var(--color-bg)] p-7 sm:px-10"><span class="font-[var(--font-heading)] text-5xl text-[var(--color-primary)]">02</span>
+        <h2 class="mt-7 font-[var(--font-heading)] text-3xl tracking-wide text-[var(--color-text)]">A COVER THAT MOVES</h2>
+        <p class="mt-4 text-sm leading-6 text-[var(--color-muted)]">Every chapter gets its own thumbnail, so the artwork follows the sound and the story.</p>
+      </article>
+      <article class="bg-[var(--color-bg)] p-7 sm:pl-10"><span class="font-[var(--font-heading)] text-5xl text-[var(--color-primary)]">03</span>
+        <h2 class="mt-7 font-[var(--font-heading)] text-3xl tracking-wide text-[var(--color-text)]">GOODBYE, BORING</h2>
+        <p class="mt-4 text-sm leading-6 text-[var(--color-muted)]">MP3 was made for a world of one file, one cover, one long listen. DAFF is for everything after.</p>
+      </article>
+    </section>
+
+    <section class="my-16 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-7 sm:flex sm:items-center sm:justify-between sm:p-10">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-[var(--color-primary)]">Ready to reformat?</p>
+        <h2 class="mt-2 font-[var(--font-heading)] text-4xl text-[var(--color-text)]">Give your audio somewhere to go.</h2>
+      </div><a href="/converter" class="mt-7 inline-block rounded-[var(--radius)] bg-[var(--color-primary)] px-5 py-3 text-xs uppercase tracking-wider text-[var(--color-primary-contrast)] transition hover:opacity-80 sm:mt-0">Start converting →</a>
+    </section>
+
+    <footer class="flex flex-col gap-4 border-t border-[var(--color-border)] py-7 text-[10px] uppercase tracking-widest text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between"><span>© MJO Digital Entertainment. All rights reserved.</span>
+      <div class="flex gap-5"><a href="/converter" class="hover:text-[var(--color-primary)]">Converter</a><a href="/player" class="hover:text-[var(--color-primary)]">Player</a></div>
+    </footer>
+  </main>
+</body>
+
+</html>
